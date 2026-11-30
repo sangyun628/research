@@ -66,6 +66,7 @@ RAG·임베딩·MCP·텍스트→SQL 등 AI 인프라 레이어.
 
 | 프로젝트 | 문서 | 설명 |
 |-----------|------|------|
+| Agent Substrate (Google) | [코드 레벨 분석·프레임워크 비교](ai-infrastructure/agent-substrate/agent-substrate-analysis.md) | K8s 위 에이전트 실행 런타임 (프레임워크 아님) — gVisor·microVM 격리, Actor↔Worker 다중화, 메모리 스냅샷 suspend·resume, egress 크리덴셜 주입. Strands·LangChain·Agno·CrewAI와의 레이어 차이, AgentCore Runtime·agent-sandbox·E2B 비교 |
 | Agentic RAG | [문서 모음](ai-infrastructure/agentic-rag/README.md) | Agentic RAG 연구 · LlamaIndex·PageIndex |
 | Airweave | [분석](ai-infrastructure/airweave/airweave-analysis.md) | AI 컨텍스트 검색 인프라 |
 | AVA (AntV) | [코드 레벨 분석](ai-infrastructure/antv-ava/antv-ava-analysis.md) · [에이전트 활용 방식](ai-infrastructure/antv-ava/agent-integration.md) | "PandasAI for JS" — NL→SQL·pandas·JS 생성·검증·실행(DuckDB 연합·7 dialect) + GPT-Vis 차트. Agent Skill+CLI(에이전트가 SQL 작성, 키 불필요) · SDK 도구 래핑 · 내장 EXPLORE/SQL/CONFIRM 루프 비교, Semantic +54.8pp 벤치마크 |
