@@ -93,7 +93,7 @@ RAG·임베딩·MCP·텍스트→SQL 등 AI 인프라 레이어.
 | RAG-Anything | [분석](ai-infrastructure/rag-anything/analysis.md) | 멀티모달 RAG |
 | RAGFlow | [분석](ai-infrastructure/ragflow/analysis.md) · [인프라·셋업](ai-infrastructure/ragflow/infrastructure-setup.md) · [LightRAG 비교](ai-infrastructure/ragflow/lightrag-comparison.md) | 심층 문서 이해 기반 RAG·에이전트 엔진 (InfiniFlow) |
 | WebMCP | [분석](ai-infrastructure/webmcp/webmcp-analysis.md) | W3C 웹 표준 기반 AI 도구 노출 |
-| Wren AI | [분석](ai-infrastructure/wren-ai/analysis.md) | Wren AI 텍스트→SQL |
+| Wren AI | [개요](ai-infrastructure/wren-ai/README.md) · **[핵심 아이디어·매커니즘 시각화(HTML)](ai-infrastructure/wren-ai/wren-ai-core-mechanisms.html)** · [요약(MD)](ai-infrastructure/wren-ai/core-mechanisms.md) · [v1 Classic 분석](ai-infrastructure/wren-ai/analysis.md) | 에이전트용 오픈 컨텍스트 레이어 + 시맨틱 엔진 (MDL · DataFusion CTE 플래닝 · 메모리 학습 루프 · 거버넌스) / v1 텍스트→SQL 앱 |
 
 ---
 

@@ -1,5 +1,7 @@
 # WrenAI 심층 분석 — Generative BI / Text-to-SQL 플랫폼
 
+> ⚠️ **버전 주의**: 이 문서는 **v1 GenBI Classic**(현재 `legacy/v1` 브랜치, 태그 `v1-final`) 기준이다. 2026-05-07 엔진 통합 이후의 현재 구조(CLI·Skills·MDL·wren-core)는 [core-mechanisms.md](core-mechanisms.md) / [시각화 HTML](wren-ai-core-mechanisms.html)을 참고.
+>
 > **대상**: https://github.com/Canner/WrenAI
 > **핵심 정의**: 자연어 → SQL 변환을 **시맨틱 레이어(MDL)** 로 고정하여 LLM 환각을 방지하는 Generative BI 플랫폼
 > **라이선스**: AGPL-3.0

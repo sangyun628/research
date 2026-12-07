@@ -1,0 +1,1407 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="conductor-theme" content="none">
+<meta name="conductor-embed-aspect" content="4:3">
+<title>Wren AI — 핵심 아이디어와 매커니즘 (2026-12)</title>
+<style>
+  :root{
+    color-scheme: light;
+    --page:#f7f7f5; --surface:#ffffff; --surface2:#f2f1ed; --surface3:#e9e8e2;
+    --ink:#121212; --ink2:#4f4e4a; --muted:#85837c;
+    --grid:#e3e2db; --axis:#c9c7bd; --ring:rgba(0,0,0,.08);
+    --accent:#4f46e5; --accent-soft:color-mix(in oklab,#4f46e5 10%,transparent);
+    /* semantic categories (same meaning in every diagram) */
+    --agent:#d97706; --agent-bg:#fef3c7;
+    --ctx:#4f46e5;   --ctx-bg:#e0e7ff;
+    --eng:#0d9488;   --eng-bg:#ccfbf1;
+    --data:#64748b;  --data-bg:#e2e8f0;
+    --pol:#e11d48;   --pol-bg:#ffe4e6;
+    --good:#16a34a; --warn:#d97706;
+    --code:#f4f3ef; --mark:color-mix(in oklab,#facc15 38%,transparent);
+    --sans:system-ui,-apple-system,"Segoe UI","Apple SD Gothic Neo","Pretendard",sans-serif;
+    --mono:ui-monospace,"SFMono-Regular","JetBrains Mono",Menlo,Consolas,monospace;
+    --radius:12px; --maxw:1260px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:where(:not([data-theme="light"])){
+      color-scheme: dark;
+      --page:#0e0e10; --surface:#18181b; --surface2:#212125; --surface3:#2b2b30;
+      --ink:#f1f1ee; --ink2:#c4c3bc; --muted:#8b8a84; --grid:#2c2c31; --axis:#3d3d43; --ring:rgba(255,255,255,.09);
+      --accent:#818cf8; --accent-soft:color-mix(in oklab,#818cf8 16%,transparent);
+      --agent:#f59e0b; --agent-bg:#3b2a0a; --ctx:#818cf8; --ctx-bg:#1e1b4b; --eng:#2dd4bf; --eng-bg:#0b3b36;
+      --data:#94a3b8; --data-bg:#1f2937; --pol:#fb7185; --pol-bg:#3f0d16; --good:#4ade80; --warn:#fbbf24;
+      --code:#1d1d21; --mark:color-mix(in oklab,#facc15 26%,transparent);
+    }
+  }
+  :root[data-theme="dark"]{
+    color-scheme: dark;
+    --page:#0e0e10; --surface:#18181b; --surface2:#212125; --surface3:#2b2b30;
+    --ink:#f1f1ee; --ink2:#c4c3bc; --muted:#8b8a84; --grid:#2c2c31; --axis:#3d3d43; --ring:rgba(255,255,255,.09);
+    --accent:#818cf8; --accent-soft:color-mix(in oklab,#818cf8 16%,transparent);
+    --agent:#f59e0b; --agent-bg:#3b2a0a; --ctx:#818cf8; --ctx-bg:#1e1b4b; --eng:#2dd4bf; --eng-bg:#0b3b36;
+    --data:#94a3b8; --data-bg:#1f2937; --pol:#fb7185; --pol-bg:#3f0d16; --good:#4ade80; --warn:#fbbf24;
+    --code:#1d1d21; --mark:color-mix(in oklab,#facc15 26%,transparent);
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--page);color:var(--ink);font-family:var(--sans);line-height:1.72;font-size:15.5px;-webkit-font-smoothing:antialiased;word-break:keep-all;overflow-wrap:anywhere}
+  a{color:var(--accent);text-decoration:none} a:hover{text-decoration:underline}
+  code{font-family:var(--mono);font-size:.85em;background:var(--code);padding:.1em .38em;border-radius:5px;border:1px solid var(--ring);word-break:break-all}
+  pre{font-family:var(--mono);font-size:12.4px;line-height:1.58;background:var(--code);border:1px solid var(--ring);border-radius:10px;padding:13px 15px;overflow:auto;margin:10px 0}
+  pre code{background:none;border:0;padding:0;font-size:inherit;word-break:normal}
+  .kw{color:var(--ctx);font-weight:600} .fn{color:var(--eng)} .cm{color:var(--muted);font-style:italic} .str{color:var(--agent)} .key{color:var(--ctx)}
+  mark{background:var(--mark);color:inherit;border-radius:3px;padding:0 1px}
+  .wrap{display:grid;grid-template-columns:240px minmax(0,1fr);max-width:var(--maxw);margin:0 auto}
+  nav.toc{position:sticky;top:0;align-self:start;height:100vh;overflow-y:auto;padding:24px 14px 60px;border-right:1px solid var(--grid)}
+  nav.toc .brand{font-weight:700;font-size:14px;margin:0 8px 14px}
+  nav.toc .brand small{display:block;color:var(--muted);font-weight:500;font-size:11.5px}
+  nav.toc a{display:block;color:var(--ink2);font-size:13px;padding:4px 10px;border-radius:7px;border-left:2px solid transparent}
+  nav.toc a:hover{background:var(--surface2);text-decoration:none;color:var(--ink)}
+  nav.toc a.active{background:var(--surface2);color:var(--ink);border-left-color:var(--accent)}
+  nav.toc .grp{font-size:11px;color:var(--muted);letter-spacing:.06em;margin:14px 10px 4px;font-weight:600}
+  nav.toc .theme{margin:18px 8px 0;display:flex;gap:6px}
+  nav.toc .theme button{flex:1;font:inherit;font-size:12px;padding:5px 0;border-radius:7px;border:1px solid var(--grid);background:var(--surface);color:var(--ink2);cursor:pointer}
+  nav.toc .theme button[aria-pressed="true"]{border-color:var(--accent);color:var(--ink)}
+  main{padding:0 40px 140px;min-width:0}
+  header.hero{padding:50px 0 30px;border-bottom:1px solid var(--grid)}
+  .eyebrow{font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.07em}
+  h1{font-size:33px;line-height:1.28;letter-spacing:-.015em;margin:10px 0 12px}
+  .lede{color:var(--ink2);font-size:16.5px;max-width:900px;margin:0}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:18px}
+  .chip{font-size:12.5px;padding:3px 10px;border-radius:99px;border:1px solid var(--grid);background:var(--surface);color:var(--ink2)}
+  section{padding:40px 0 10px;border-bottom:1px solid var(--grid)}
+  section:last-of-type{border-bottom:0}
+  h2{font-size:24px;letter-spacing:-.01em;margin:0 0 6px}
+  h2 .num{color:var(--muted);font-weight:500;margin-right:8px}
+  h3{font-size:18px;margin:30px 0 8px}
+  h4{font-size:15px;margin:16px 0 6px}
+  .sub-lede{color:var(--ink2);margin:0 0 18px;max-width:920px}
+  p{margin:10px 0}
+  ul,ol{margin:8px 0;padding-left:22px} li{margin:4px 0}
+  .card{background:var(--surface);border:1px solid var(--ring);border-radius:var(--radius);padding:16px 18px}
+  .card h4{margin-top:0}
+  .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+  @media (max-width:1050px){.grid3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media (max-width:860px){.wrap{grid-template-columns:1fr} nav.toc{display:none} main{padding:0 18px 100px} .grid2,.grid3{grid-template-columns:1fr}}
+  table{border-collapse:collapse;width:100%;font-size:13.5px}
+  .tbl{overflow-x:auto;background:var(--surface);border:1px solid var(--ring);border-radius:var(--radius);margin:12px 0}
+  th,td{text-align:left;padding:8px 11px;border-bottom:1px solid var(--grid);vertical-align:top}
+  th{font-weight:600;color:var(--ink2);font-size:12.5px;background:var(--surface2)}
+  tr:last-child td{border-bottom:0}
+  td code{font-size:.82em}
+  .callout{border-left:3px solid var(--accent);background:var(--accent-soft);padding:12px 16px;border-radius:0 10px 10px 0;margin:16px 0}
+  .callout.warn{border-left-color:var(--warn);background:color-mix(in oklab,var(--warn) 10%,transparent)}
+  .callout b{font-weight:650}
+  .muted{color:var(--muted)} .small{font-size:12.5px}
+  .ref{font-family:var(--mono);font-size:11.5px;color:var(--muted)}
+  .tag{display:inline-block;font-size:11.5px;padding:1px 8px;border-radius:99px;border:1px solid currentColor;line-height:1.6;white-space:nowrap;font-weight:600}
+  .t-agent{color:var(--agent)} .t-ctx{color:var(--ctx)} .t-eng{color:var(--eng)} .t-data{color:var(--data)} .t-pol{color:var(--pol)}
+  .legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12.5px;color:var(--ink2);margin:6px 0 10px}
+  .legend .sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-2px;border:1.5px solid}
+  .viz{background:var(--surface);border:1px solid var(--ring);border-radius:var(--radius);padding:18px;margin:14px 0}
+  .viz-title{font-weight:650;font-size:14.5px;margin:0}
+  .viz-sub{font-size:12.5px;color:var(--ink2);margin:2px 0 12px}
+  .mermaid-box{background:var(--surface);border:1px solid var(--ring);border-radius:var(--radius);padding:16px;overflow-x:auto;text-align:center;margin:14px 0;min-height:80px}
+  .mermaid-box svg{max-width:100%;height:auto}
+  .mermaid-box .loading{color:var(--muted);font-size:13px}
+  figcaption{font-size:12.5px;color:var(--muted);margin-top:-6px;margin-bottom:10px}
+  /* TL;DR */
+  .tldr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:26px}
+  @media (max-width:1050px){.tldr{grid-template-columns:1fr}}
+  .tldr .card{border-top:3px solid var(--c)}
+  .tldr .n{font-size:12px;font-weight:700;color:var(--c);letter-spacing:.05em}
+  .tldr h3{margin:4px 0 6px;font-size:17px}
+  .tldr p{margin:0;color:var(--ink2);font-size:14.5px}
+  /* toggle / tabs */
+  .seg{display:inline-flex;border:1px solid var(--grid);border-radius:9px;overflow:hidden;margin:0 0 12px}
+  .seg button{font:inherit;font-size:13px;border:0;background:var(--surface);color:var(--ink2);padding:6px 14px;cursor:pointer;border-right:1px solid var(--grid)}
+  .seg button:last-child{border-right:0}
+  .seg button[aria-pressed="true"]{background:var(--surface3);color:var(--ink);font-weight:650}
+  .tabs{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}
+  .tabs button{font:inherit;font-size:12.5px;padding:4px 11px;border-radius:99px;border:1px solid var(--grid);background:var(--surface);color:var(--ink2);cursor:pointer;font-family:var(--mono)}
+  .tabs button[aria-selected="true"]{border-color:var(--accent);color:var(--ink);background:var(--accent-soft);font-weight:600}
+  .tabpanel[hidden]{display:none}
+  /* problem compare */
+  .cmp{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:16px}
+  @media (max-width:980px){.cmp{grid-template-columns:1fr}}
+  .schema-list{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
+  .schema-list span{font-family:var(--mono);font-size:12px;padding:2px 8px;border-radius:6px;background:var(--surface2);border:1px solid var(--grid)}
+  .schema-list span.q{border-color:var(--pol);color:var(--pol)}
+  .schema-list span.m{border-color:var(--ctx);color:var(--ctx);background:var(--ctx-bg)}
+  .guess{list-style:none;padding:0;margin:8px 0 0}
+  .guess li{display:flex;gap:10px;align-items:flex-start;font-size:14px;margin:7px 0}
+  .guess .b{flex:none;width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff}
+  .guess.bad .b{background:var(--pol)} .guess.ok .b{background:var(--eng)}
+  .meter{display:flex;align-items:center;gap:10px;margin:12px 0 0;font-size:13px;color:var(--ink2)}
+  .meter .bar{flex:1;height:10px;border-radius:99px;background:var(--surface3);overflow:hidden}
+  .meter .bar i{display:block;height:100%;border-radius:99px;transition:width .5s ease}
+  /* five layers */
+  .layers{display:flex;flex-direction:column;gap:6px}
+  .layer{display:grid;grid-template-columns:150px minmax(0,1.2fr) minmax(0,1.3fr) 130px;gap:14px;align-items:center;padding:12px 14px;border-radius:10px;border:1px solid var(--ring);background:var(--surface)}
+  .layer .nm{font-weight:700}
+  .layer .nm small{display:block;font-weight:500;color:var(--muted);font-size:12px}
+  .layer .q{color:var(--ink2);font-size:13.5px}
+  .layer .where{font-size:13px}
+  .layer .st{font-size:12px;font-weight:600;text-align:right}
+  .layer .st.ship{color:var(--good)} .layer .st.dev{color:var(--warn)}
+  @media (max-width:980px){.layer{grid-template-columns:1fr}.layer .st{text-align:left}}
+  /* who decides */
+  .split{display:grid;grid-template-columns:minmax(0,1fr) 70px minmax(0,1fr);gap:0;align-items:stretch}
+  .split .side{border-radius:12px;padding:14px 16px;border:1.5px solid}
+  .split .side.l{border-color:var(--agent);background:var(--agent-bg)}
+  .split .side.r{border-color:var(--eng);background:var(--eng-bg)}
+  .split .mid{display:flex;align-items:center;justify-content:center;font-size:12px;color:var(--muted);text-align:center;padding:0 4px}
+  .split h4{margin:0 0 6px}
+  .split ul{margin:0;padding-left:18px;font-size:14px}
+  @media (max-width:860px){.split{grid-template-columns:1fr}.split .mid{padding:8px}}
+  /* pillars */
+  .pillars{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  @media (max-width:980px){.pillars{grid-template-columns:1fr}}
+  .pillar{background:var(--surface);border:1px solid var(--ring);border-radius:10px;padding:12px 14px}
+  .pillar b{display:block;margin-bottom:2px}
+  .pillar .w{font-size:12.5px;color:var(--muted)}
+  .pillar p{margin:4px 0 6px;font-size:13.5px;color:var(--ink2)}
+  /* stepper */
+  .stepper{background:var(--surface);border:1px solid var(--ring);border-radius:var(--radius);padding:16px 18px}
+  .rail{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px;margin-bottom:14px}
+  .rail button{font:inherit;text-align:left;border:1.5px solid var(--grid);background:var(--surface);border-radius:9px;padding:7px 8px;cursor:pointer;color:var(--ink2);font-size:12px;line-height:1.35;min-height:58px;position:relative}
+  .rail button .i{display:block;font-weight:700;font-size:11px;color:var(--muted)}
+  .rail button[aria-current="step"]{border-color:var(--c);background:color-mix(in oklab,var(--c) 12%,transparent);color:var(--ink);font-weight:650}
+  .rail button.done{border-color:color-mix(in oklab,var(--c) 45%,var(--grid))}
+  @media (max-width:980px){.rail{grid-template-columns:repeat(4,minmax(0,1fr))}}
+  .step-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.45fr);gap:16px}
+  @media (max-width:1100px){.step-body{grid-template-columns:1fr}}
+  .step-body h4{margin:0 0 4px;font-size:16px}
+  .step-body .who{margin-bottom:8px}
+  .step-body .note{font-size:14px;color:var(--ink2)}
+  .step-body .note ul{padding-left:18px}
+  .step-body pre{max-height:430px;margin:0}
+  .step-ctrl{display:flex;gap:8px;align-items:center;margin-top:12px}
+  .step-ctrl button{font:inherit;font-size:13px;padding:5px 14px;border-radius:8px;border:1px solid var(--grid);background:var(--surface);color:var(--ink);cursor:pointer}
+  .step-ctrl button:hover{background:var(--surface2)}
+  .step-ctrl .prog{flex:1;height:4px;background:var(--surface3);border-radius:99px;overflow:hidden}
+  .step-ctrl .prog i{display:block;height:100%;background:var(--accent);transition:width .3s}
+  /* onion */
+  .onion{font-size:12.5px}
+  .shell{border:1.5px solid var(--c);border-radius:10px;padding:8px 10px 10px;margin:6px 0;background:color-mix(in oklab,var(--c) 5%,transparent)}
+  .shell > .lbl{display:flex;flex-wrap:wrap;gap:8px;align-items:baseline;margin-bottom:4px}
+  .shell > .lbl code{font-weight:700;border-color:transparent;background:color-mix(in oklab,var(--c) 16%,transparent)}
+  .shell > .lbl span{color:var(--ink2)}
+  .shell.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;border:0;padding:0;background:none;margin:0;align-items:start}
+  @media (max-width:860px){.shell.row{grid-template-columns:1fr}}
+  .user-sql{margin-top:8px;font-family:var(--mono);font-size:12px;padding:8px 10px;border-radius:8px;border:1.5px dashed var(--agent);color:var(--ink)}
+  /* loop */
+  .loopwrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:center}
+  @media (max-width:980px){.loopwrap{grid-template-columns:1fr}}
+  #loop svg{width:100%;height:auto;max-height:460px;display:block}
+  #loop .node{cursor:pointer}
+  #loop .node circle{transition:all .2s}
+  #loop .node:focus{outline:none}
+  #loop .node:focus-visible circle{stroke-width:4}
+  .loop-detail{min-height:220px}
+  .loop-detail h4{margin-top:0}
+  /* gates */
+  .gates{display:flex;flex-direction:column;gap:0}
+  .gate{display:grid;grid-template-columns:44px minmax(0,1fr) minmax(0,1.1fr);gap:12px;align-items:start;padding:12px 4px;border-bottom:1px dashed var(--grid)}
+  .gate:last-child{border-bottom:0}
+  .gate .g{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-weight:800;color:#fff;background:var(--c)}
+  .gate b{display:block}
+  .gate .d{font-size:13.5px;color:var(--ink2)}
+  .gate pre{margin:0;font-size:11.5px;white-space:pre-wrap}
+  .gate .when{font-size:11.5px;color:var(--muted)}
+  @media (max-width:980px){.gate{grid-template-columns:44px 1fr}.gate pre{grid-column:2}}
+  /* disclosure */
+  .disc{display:grid;grid-template-columns:minmax(0,1fr) 40px minmax(0,1fr) 40px minmax(0,1fr);align-items:center}
+  .disc .box{border:1.5px solid var(--c);border-radius:10px;padding:12px;background:color-mix(in oklab,var(--c) 7%,transparent);font-size:13.5px;min-height:150px}
+  .disc .box b{display:block;margin-bottom:4px}
+  .disc .arr{text-align:center;color:var(--muted);font-size:20px}
+  @media (max-width:980px){.disc{grid-template-columns:1fr}.disc .arr{transform:rotate(90deg)}}
+  .dot{display:inline-block;width:10px;height:10px;border-radius:50%;vertical-align:0}
+  .dot.y{background:var(--good)} .dot.p{background:var(--warn)} .dot.n{background:var(--pol)}
+  .verdict li b{font-weight:650}
+  footer{color:var(--muted);font-size:12.5px;margin-top:30px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav class="toc" aria-label="목차">
+  <div class="brand">Wren AI 해부<small>핵심 아이디어 · 매커니즘</small></div>
+  <a href="#tldr">TL;DR — 세 줄 요약</a>
+  <div class="grp">WHY</div>
+  <a href="#problem">1. 문제: 스키마 ≠ 의미</a>
+  <a href="#ideas">2. 핵심 아이디어 4가지</a>
+  <a href="#evolution">3. 진화: Classic → Context Engine</a>
+  <div class="grp">HOW</div>
+  <a href="#architecture">4. 전체 아키텍처</a>
+  <a href="#project">5. 프로젝트 = 컨텍스트 패키지</a>
+  <a href="#planning">6. 쿼리 플래닝 (스텝 실행)</a>
+  <a href="#core">7. wren-core 내부 (Rust)</a>
+  <a href="#memory">8. 메모리 &amp; 학습 루프</a>
+  <a href="#skills">9. Skills — 워크플로 배포</a>
+  <a href="#governance">10. 거버넌스 게이트</a>
+  <a href="#genbi">11. GenBI 앱 (wasm)</a>
+  <a href="#interfaces">12. 인터페이스</a>
+  <div class="grp">SO WHAT</div>
+  <a href="#compare">13. 경쟁·비교</a>
+  <a href="#verdict">14. 종합 평가</a>
+  <a href="#sources">출처</a>
+  <div class="theme" role="group" aria-label="테마">
+    <button data-t="auto" aria-pressed="true">Auto</button><button data-t="light" aria-pressed="false">Light</button><button data-t="dark" aria-pressed="false">Dark</button>
+  </div>
+</nav>
+
+<main>
+<header class="hero">
+  <div class="eyebrow">AI INFRASTRUCTURE · TEXT-TO-SQL · SEMANTIC LAYER · CONTEXT LAYER</div>
+  <h1>Wren AI — 에이전트를 위한 오픈 컨텍스트 레이어<br>핵심 아이디어와 매커니즘</h1>
+  <p class="lede">Wren AI는 "LLM에게 SQL을 더 잘 쓰게 하는" 프롬프트 기법이 아니라, <b>비즈니스 의미를 파일(MDL·Markdown)로 고정하고, 에이전트가 쓴 SQL을 그 계약에 따라 결정론적으로 펼쳐 실행하는</b> 시맨틱 엔진 + 컨텍스트 레이어다. 2026년 5월 엔진이 본 저장소로 합쳐지면서, 자체 채팅 BI 앱에서 Claude Code·Cursor 같은 <i>외부 에이전트가 쓰는 CLI·MCP·SDK</i>로 정체성이 바뀌었다.</p>
+  <div class="chips">
+    <span class="chip">Canner/WrenAI @ <code>9907739</code> (2026-12-02)</span>
+    <span class="chip">wrenai 0.18.0 (PyPI)</span>
+    <span class="chip">Rust · Apache DataFusion v55</span>
+    <span class="chip">Python CLI/SDK · sqlglot · LanceDB</span>
+    <span class="chip">22+ 데이터소스</span>
+    <span class="chip">core/sdk/skills: Apache-2.0</span>
+  </div>
+  <div class="tldr" id="tldr">
+    <div class="card" style="--c:var(--ctx)">
+      <div class="n">IDEA 1</div>
+      <h3>SQL은 LLM이, 의미는 MDL이</h3>
+      <p>에이전트는 <b>모델 이름</b>(<code>orders</code>, <code>customer_name</code>)으로만 SQL을 쓴다. 어떤 물리 테이블인지, 조인 조건, 계산식, 행·열 권한은 Rust 엔진이 MDL을 보고 <b>결정론적으로</b> 펼친다.</p>
+    </div>
+    <div class="card" style="--c:var(--agent)">
+      <div class="n">IDEA 2</div>
+      <h3>정확성은 '숨은 파이프라인'이 아니라 '프리미티브'</h3>
+      <p><code>fetch → recall → dry-plan → query → store</code> 같은 작은 명령을 에이전트가 직접 조합한다. 순서는 Markdown <b>Skill</b>이 가르치고, 실패는 구조화된 에러로 돌아온다.</p>
+    </div>
+    <div class="card" style="--c:var(--eng)">
+      <div class="n">IDEA 3</div>
+      <h3>LLM을 제품 밖으로, 컨텍스트는 Git 안으로</h3>
+      <p>OSS 코어(<code>wren query</code>, <code>wren ask</code> 포함)는 <b>LLM을 직접 호출하지 않는다</b>. 지식(정의·규칙·검증된 NL→SQL)은 리뷰 가능한 YAML/Markdown이고, 벡터 인덱스는 언제든 다시 만드는 파생물이다.</p>
+    </div>
+  </div>
+</header>
+
+<!-- ============ 1. PROBLEM ============ -->
+<section id="problem">
+  <h2><span class="num">1</span>문제: 에이전트는 스키마는 보지만 의미는 모른다</h2>
+  <p class="sub-lede">Wren의 출발점은 "환각은 지능 문제가 아니라 <b>컨텍스트 부족</b> 문제"라는 진단이다. <code>status = 4</code>가 환불이라는 사실, <code>loyalty_v3</code>가 정본 테이블이라는 사실은 스키마 어디에도 없다. 아래 토글로 같은 질문에 대해 에이전트가 <b>추측해야 하는 지점</b>이 어떻게 사라지는지 비교해 보자.</p>
+  <div class="viz">
+    <p class="viz-title">질문: “이번 분기 매출 상위 고객 5명은?” <span class="muted small">(설명용 예시)</span></p>
+    <div class="seg" role="group" aria-label="비교 모드">
+      <button id="pb-raw" aria-pressed="true">Raw 스키마만 본 에이전트</button>
+      <button id="pb-wren" aria-pressed="false">Wren을 거친 에이전트</button>
+    </div>
+    <div class="cmp">
+      <div>
+        <div class="small muted" id="pb-see-title">에이전트가 보는 것: 물리 테이블 목록</div>
+        <div class="schema-list" id="pb-see"></div>
+        <pre><code class="sql" id="pb-sql"></code></pre>
+      </div>
+      <div>
+        <div class="small muted" id="pb-g-title">추측해야 하는 지점</div>
+        <ul class="guess bad" id="pb-guess"></ul>
+        <div class="meter"><span>추측 지점</span><div class="bar"><i id="pb-bar"></i></div><b id="pb-count"></b></div>
+      </div>
+    </div>
+  </div>
+  <div class="callout">요점: Wren은 LLM을 더 똑똑하게 만들지 않는다. <b>LLM이 결정해야 하는 표면적 자체를 줄인다.</b> 남는 결정(어떤 모델·컬럼·필터를 쓸지)은 에이전트 몫이고, 나머지(정본 테이블, 조인, 계산식, 권한, 방언)는 MDL과 엔진의 몫이다.</div>
+</section>
+
+<!-- ============ 2. IDEAS ============ -->
+<section id="ideas">
+  <h2><span class="num">2</span>핵심 아이디어 4가지</h2>
+  <p class="sub-lede">Wren의 문서와 코드는 네 가지 생각 위에 서 있다. 이후 모든 매커니즘은 이 넷 중 하나를 구현한 것이다.</p>
+
+  <h3>2.1 컨텍스트는 다섯 겹이다 (Five layers of context)</h3>
+  <p>“시맨틱 레이어”(dbt SL, Cube, LookML)는 위 세 겹 정도를 다룬다. Wren은 여기에 <b>운영(어떻게 안전하게 쓰나)</b>과 <b>행동(무엇이 통했나)</b>을 더한 것을 “컨텍스트 레이어”라 부르고, 각 겹을 구체적인 파일·명령에 대응시킨다.</p>
+  <div class="layers" id="layers"></div>
+  <p class="small muted">상태 표기는 <span class="ref">docs/core/concepts/what_is_context.md</span> 기준. <span style="color:var(--good)">●</span> 출시됨 <span style="color:var(--warn)">●</span> 개발 중</p>
+
+  <h3>2.2 MDL = 시맨틱 “계약”: 누가 무엇을 결정하는가</h3>
+  <p>MDL(Modeling Definition Language)은 문서가 아니라 <b>엔진이 실행 시 강제하는 계약</b>이다. 에이전트는 계약 위의 이름만 쓰고, 계약 아래의 번역은 엔진이 맡는다. 에이전트는 모델링되지 않은 컬럼을 <i>볼 수도, 쓸 수도</i> 없다(strict mode 시 물리 테이블 직접 참조도 거부).</p>
+  <div class="split">
+    <div class="side l">
+      <h4>🤖 에이전트(LLM)가 결정</h4>
+      <ul>
+        <li>어떤 <b>모델·컬럼</b>을 쓸지 (스키마 링킹)</li>
+        <li>필터·그룹·정렬·LIMIT</li>
+        <li>질문 분해 / 명확화 질문 여부</li>
+        <li>실패 시 무엇을 고칠지 (구조화 에러를 보고)</li>
+      </ul>
+    </div>
+    <div class="mid">MDL<br>계약<br>⇄</div>
+    <div class="side r">
+      <h4>⚙️ MDL + 엔진이 결정 (결정론)</h4>
+      <ul>
+        <li>모델 → 물리 테이블 / <code>ref_sql</code></li>
+        <li>관계의 <b>조인 경로·조건</b></li>
+        <li>계산 필드 전개, to-many 집계는 <b>PK 기준 사전 집계</b></li>
+        <li>행·열 접근 제어(RLAC/CLAC) 주입</li>
+        <li>읽기 전용 강제, 대상 DB <b>방언 변환</b></li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>2.3 정확성은 시스템이다 (Correctness is a system)</h3>
+  <p>Wren은 신뢰도 높은 Text-to-SQL을 여섯 기둥으로 분해하고, 이를 하나의 블랙박스가 아니라 <b>에이전트가 호출하는 프리미티브</b>로 노출한다. 추론 트레이스가 에이전트 대화 안에 그대로 남는다는 것이 설계 의도다.</p>
+  <div class="pillars" id="pillars"></div>
+
+  <h3>2.4 컨텍스트는 코드처럼 (Context as code)</h3>
+  <div class="grid2">
+    <div class="card">
+      <h4>Git이 협업 표면</h4>
+      <p class="small" style="margin:0">모델·관계·큐브는 YAML, 규칙은 <code>knowledge/rules/*.md</code>, 검증된 질의는 <code>knowledge/sql/*.md</code>. “순매출 정의 변경”이 PR diff로 보이고, CI·리뷰·롤백이 코드와 같은 방식으로 돌아간다. 상용 <b>Git Sync</b>는 이 저장소를 그대로 <code>git push</code>해 팀 배포로 승격시킨다.</p>
+    </div>
+    <div class="card">
+      <h4>인덱스는 파생물</h4>
+      <p class="small" style="margin:0">LanceDB 임베딩 인덱스(<code>.wren/memory/</code>)는 gitignore 대상이며 <code>wren memory index</code>로 언제든 재생성된다. 진실의 원천(source of truth)은 사람이 읽는 Markdown이다 — 벡터가 메트릭의 의미를 “몰래” 결정하지 않게 하려는 장치.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 3. EVOLUTION ============ -->
+<section id="evolution">
+  <h2><span class="num">3</span>진화: “채팅 BI 앱” → “에이전트용 컨텍스트 엔진”</h2>
+  <p class="sub-lede">2026-05-07, <code>Canner/wren-engine</code>이 WrenAI 저장소의 <code>core/</code>로 합쳐지고 기존 Docker 기반 앱(wren-ui · wren-ai-service · wren-launcher)은 <b>GenBI Classic</b>으로 <code>legacy/v1</code> 브랜치(태그 <code>v1-final</code>)에 동결됐다. 공식 블로그의 논리는 단순하다 — <i>“데이터에 질문하는 주체가 점점 사람이 아니라 에이전트”</i>이고, 그렇다면 채팅 UI가 아니라 <b>컨텍스트 레이어 자체가 제품</b>이어야 한다.</p>
+  <div class="mermaid-box" data-mmd="m-evolution"><span class="loading">diagram…</span></div>
+  <div class="legend"><span><i class="sw" style="background:var(--agent-bg);border-color:var(--agent)"></i>LLM / 에이전트</span><span><i class="sw" style="background:var(--ctx-bg);border-color:var(--ctx)"></i>컨텍스트·워크플로</span><span><i class="sw" style="background:var(--eng-bg);border-color:var(--eng)"></i>시맨틱 엔진</span><span><i class="sw" style="background:var(--data-bg);border-color:var(--data)"></i>데이터·저장소</span></div>
+  <div class="tbl"><table>
+    <thead><tr><th>축</th><th>v1 · GenBI Classic (legacy/v1)</th><th>현재 · Open Context Engine (main)</th></tr></thead>
+    <tbody>
+      <tr><td>사용자 접점</td><td>자체 웹 UI (Next.js + GraphQL) 채팅</td><td>사용자가 이미 쓰는 에이전트 (Claude Code, Cursor, Codex, MCP 클라이언트, LangChain…)</td></tr>
+      <tr><td><b>LLM 위치</b></td><td>제품 내부 — LiteLLM으로 의도 분류·SQL 생성·보정·차트 생성</td><td><b>제품 외부</b> — 에이전트가 LLM. Wren OSS 코어는 LLM을 호출하지 않음</td></tr>
+      <tr><td>Text-to-SQL 루프</td><td>고정 파이프라인: 검색 → 생성 → dry-run → 자동 보정(최대 3회)</td><td>Skill이 안내하는 프리미티브 조합: fetch → recall → write → dry-plan → query → store</td></tr>
+      <tr><td>검색 저장소</td><td>Qdrant (Haystack + Hamilton DAG)</td><td>LanceDB 로컬 인덱스(옵션) 또는 의존성 없는 grep 백엔드</td></tr>
+      <tr><td>엔진 연결</td><td>별도 서비스(ibis-server + Java/Rust core)에 HTTP</td><td>Rust <code>wren-core</code>를 PyO3로 <b>in-process</b> 호출, 브라우저는 wasm</td></tr>
+      <tr><td>배포</td><td>docker compose (UI · AI 서비스 · 엔진 · Qdrant)</td><td><code>pip install wrenai</code> + <code>npx skills add Canner/WrenAI</code></td></tr>
+      <tr><td>지식의 형태</td><td>UI/DB 안의 모델·질문·지시사항</td><td>저장소 안 YAML/Markdown (Git 리뷰·이식 가능)</td></tr>
+      <tr><td>산출물</td><td>답변 + Vega-Lite 차트</td><td>답변 + <b>배포 가능한 GenBI 대시보드 앱</b> (Vercel / Cloudflare Pages)</td></tr>
+      <tr><td>라이선스</td><td>AGPL-3.0</td><td>core·sdk·skills Apache-2.0, docs CC BY 4.0</td></tr>
+    </tbody>
+  </table></div>
+  <div class="callout">엔지니어 관점에서 가장 큰 변화는 <b>“보정 루프의 소유권 이전”</b>이다. v1은 자체 LLM 호출로 최대 3회 자동 보정했지만, 현재 버전은 보정을 에이전트에게 넘기고 대신 <b>무엇이 왜 틀렸는지 말해주는 결정론적 도구</b>(dry-plan의 유효 필드 목록, 정책 에러 코드, governed 모드의 hint)를 제공한다. 같은 모델이라도 더 강한 에이전트를 붙이면 그대로 좋아지는 구조다.</div>
+</section>
+
+<!-- ============ 4. ARCHITECTURE ============ -->
+<section id="architecture">
+  <h2><span class="num">4</span>전체 아키텍처 — 4개 층</h2>
+  <p class="sub-lede">공식 아키텍처 문서는 시스템을 <b>Agent workflow → Project context → Planning engine → Execution</b> 네 층으로 나눈다. CLI는 SDK를 감싼 얇은 Typer 래퍼이고, 같은 오케스트레이션 코드를 MCP 서버·LangChain·Pydantic AI 툴킷이 공유한다.</p>
+  <div class="mermaid-box" data-mmd="m-arch"><span class="loading">diagram…</span></div>
+  <div class="tbl"><table>
+    <thead><tr><th>컴포넌트</th><th>위치</th><th>역할</th><th>배포 단위</th></tr></thead>
+    <tbody>
+      <tr><td><span class="tag t-eng">wren-core</span></td><td><code>core/wren-core</code> (Rust)</td><td>MDL 분석 + DataFusion 분석 규칙으로 모델 SQL을 전개하는 시맨틱 엔진. MDL 의미론의 단일 진실 원천</td><td>crates.io <code>wren-semantic-core</code></td></tr>
+      <tr><td><span class="tag t-eng">wren-core-base</span></td><td><code>core/wren-core-base</code></td><td>Manifest 타입(Model, Column, Relationship, View, Cube, RLAC/CLAC) + Builder. 매크로로 Pydantic 호환 Python 클래스 생성</td><td>crates.io</td></tr>
+      <tr><td><span class="tag t-eng">wren-core-py</span></td><td><code>core/wren-core-py</code></td><td>PyO3 바인딩: <code>SessionContext.transform_sql</code>, <code>ManifestExtractor</code>, cube → SQL</td><td>PyPI <code>wren-core</code></td></tr>
+      <tr><td><span class="tag t-eng">wren-core-wasm</span></td><td><code>core/wren-core-wasm</code></td><td>브라우저에서 Parquet/CSV/JSON 위에 시맨틱 SQL 실행 (DataFusion LocalRuntime)</td><td>npm <code>@wrenai/wren-core-wasm</code></td></tr>
+      <tr><td><span class="tag t-ctx">wren (CLI/SDK)</span></td><td><code>core/wren</code> (Python)</td><td>프로젝트·프로필·메모리 관리, CTE 리라이터, 정책, 커넥터, MCP 서버, GenBI, Skill 서빙</td><td>PyPI <code>wrenai</code></td></tr>
+      <tr><td><span class="tag t-agent">skills</span></td><td><code>skills/</code> + <code>wren/skills_content</code></td><td>~50줄 발견용 스텁 + CLI에 내장된 7개 워크플로 가이드</td><td><code>npx skills add</code></td></tr>
+      <tr><td><span class="tag t-agent">agent SDK</span></td><td><code>sdk/wren-langchain</code>, <code>sdk/wren-pydantic</code></td><td>동일 파이프라인을 LangChain/LangGraph · Pydantic AI 툴로 노출</td><td>PyPI</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- ============ 5. PROJECT ============ -->
+<section id="project">
+  <h2><span class="num">5</span>매커니즘 ① 프로젝트 = 이식 가능한 컨텍스트 패키지</h2>
+  <p class="sub-lede">Wren 프로젝트는 하나의 비즈니스 데이터 레이어를 담은 디렉터리다. 자격증명은 프로젝트 밖(<code>~/.wren/profiles.yml</code>)에 두어 같은 MDL을 dev/staging/prod 프로필에 바인딩한다. <code>wren context build</code>가 YAML을 엔진용 <code>target/mdl.json</code>으로 컴파일한다(schema_version 5).</p>
+  <div class="grid2">
+    <div>
+<pre><code>&lt;project&gt;/
+├── wren_project.yml          <span class="cm"># schema_version, catalog, schema, data_source</span>
+├── models/&lt;name&gt;/metadata.yml (+ ref_sql.sql)
+├── views/&lt;name&gt;/metadata.yml
+├── relationships.yml
+├── cubes/&lt;name&gt;/metadata.yml  <span class="cm"># measures · dimensions · time_dimensions</span>
+├── knowledge/
+│   ├── rules/*.md            <span class="cm"># 비즈니스 규칙 (+ declared defaults)</span>
+│   ├── sql/&lt;slug&gt;.md         <span class="cm"># 확인된 NL→SQL 쌍 = recall 원천</span>
+│   └── glossary/ metrics/ caveats/
+├── apps/&lt;name&gt;/              <span class="cm"># GenBI 앱 (index.html, mdl.json, *.parquet)</span>
+├── .wren/memory/             <span class="cm"># LanceDB 인덱스 (gitignore, 재생성 가능)</span>
+└── target/mdl.json           <span class="cm"># 빌드 산출물</span>
+~/.wren/{profiles.yml, config.json, .env}   <span class="cm"># 환경별 · 비공개</span></code></pre>
+      <p class="small muted">출처: <span class="ref">docs/core/internals/project-layout-v5.md</span></p>
+    </div>
+    <div>
+      <div class="tabs" role="tablist" id="proj-tabs"></div>
+      <div id="proj-panels"></div>
+    </div>
+  </div>
+  <div class="callout">두 가지 모델 소스: <code>table_reference</code>(물리 테이블 그대로)와 <code>ref_sql</code>(단일 SELECT로 정의한 파생 모델). 둘 다 지정하거나 둘 다 없으면 엔진이 거부한다 <span class="ref">wren-core-base/src/mdl/manifest.rs</span>. <b>계산 필드</b>는 <code>customer.name</code>처럼 관계 컬럼을 경유한 경로식이나 <code>SUM(orders.amount)</code> 같은 집계식을 담을 수 있고, 이것이 엔진이 펼쳐야 할 핵심 의미론이다.</div>
+</section>
+
+<!-- ============ 6. PLANNING ============ -->
+<section id="planning">
+  <h2><span class="num">6</span>매커니즘 ② 쿼리 플래닝 — 에이전트 SQL이 실행 SQL이 되기까지</h2>
+  <p class="sub-lede">가장 중요한 경로다. 아래는 v5-jaffle 예제에 계산 필드 <code>customer_name = customer.name</code>을 추가하고 <b>실제로 <code>wren dry-plan -d postgres</code>를 실행한 결과</b>를 단계별로 쪼갠 것이다(wrenai 0.18.0). 단계를 클릭하거나 ←/→ 키로 이동하자.</p>
+  <div class="stepper" id="stepper" tabindex="0">
+    <div class="rail" id="rail"></div>
+    <div class="step-body">
+      <div>
+        <h4 id="st-title"></h4>
+        <div class="who" id="st-who"></div>
+        <div class="note" id="st-note"></div>
+        <div class="ref" id="st-ref"></div>
+      </div>
+      <pre><code id="st-code"></code></pre>
+    </div>
+    <div class="step-ctrl">
+      <button id="st-prev">← 이전</button><button id="st-next">다음 →</button><button id="st-play">▶ 자동 재생</button>
+      <div class="prog"><i id="st-prog"></i></div>
+    </div>
+  </div>
+  <div class="callout"><b>설계 포인트 — “이름 그림자(name shadowing)” CTE.</b> CTERewriter는 사용자 SQL 본문을 한 글자도 바꾸지 않는다. 대신 쿼리가 참조하는 모델과 <i>같은 이름의</i> CTE(<code>WITH orders AS (…)</code>)를 앞에 붙여, 원래의 <code>FROM orders</code>가 자연스럽게 확장된 모델에 바인딩되게 한다. 덕분에 ① 에이전트가 쓴 SQL이 결과물에서 그대로 읽히고(리뷰·디버깅 용이), ② 방언 처리(sqlglot)와 의미론 전개(wren-core)가 깔끔히 분리되며, ③ 모델별로 <b>실제 사용한 컬럼만</b> wren-core에 요청해 전개 범위가 최소화된다.</div>
+</section>
+
+<!-- ============ 7. CORE ============ -->
+<section id="core">
+  <h2><span class="num">7</span>매커니즘 ③ wren-core 내부 — DataFusion 위의 “시맨틱 컴파일러”</h2>
+  <p class="sub-lede">wren-core는 쿼리를 <b>실행하지 않는다</b>(Unparse 모드). 모델을 DataFusion 테이블로 등록하되 <code>scan()</code>은 <code>unreachable!</code>로 막아 두고, 논리 계획을 MDL 규칙으로 다시 쓴 다음 <b>SQL로 역파싱(unparse)</b>한다. 즉 DataFusion을 실행기가 아니라 <i>SQL 컴파일러 프론트엔드</i>로 쓴다.</p>
+  <div class="mermaid-box" data-mmd="m-core"><span class="loading">diagram…</span></div>
+  <figcaption>분석 규칙 등록: <span class="ref">core/wren-core/core/src/mdl/context.rs:336-366</span> · 진입점 <span class="ref">mdl/mod.rs transform_sql_with_ctx</span></figcaption>
+
+  <h3>7.1 계산 필드가 펼쳐지는 세 가지 모양</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>유형</th><th>MDL 예</th><th>엔진이 만드는 SQL 모양</th><th>핵심 노드</th></tr></thead>
+    <tbody>
+      <tr><td>일반 컬럼</td><td><code>amount</code></td><td><code>SELECT __source.amount AS amount FROM &lt;table|ref_sql&gt; AS __source</code> — 필요한 컬럼만 투영</td><td><code>ModelSourceNode</code></td></tr>
+      <tr><td>to-one 경로식</td><td><code>customer_name = customer.name</code> (MANY_TO_ONE)</td><td>관련 모델과 <code>RIGHT OUTER JOIN</code>(= 기준 모델 기준 LEFT JOIN) → <code>AS __relation__1</code></td><td><code>RelationChain</code>, <code>PartialModelPlanNode</code></td></tr>
+      <tr><td>to-many 집계</td><td><code>lifetime_value = SUM(orders.amount)</code> (기준=customers)</td><td>관계 조인 후 <b>기준 모델 PK로 GROUP BY</b>한 서브쿼리를 만들고, 다시 기준 모델에 PK로 조인 → 팬아웃(중복 집계) 방지</td><td><code>CalculationPlanNode</code> (PK 필수)</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>7.2 “SQL 양파” — to-many 계산 필드 하나가 만드는 구조</h3>
+  <p>실행 명령: <code>wren dry-plan -d postgres --sql 'SELECT name, lifetime_value FROM customers ORDER BY lifetime_value DESC LIMIT 5'</code>. 실제 출력(약 60줄)을 껍질 단위로 시각화했다. 바깥에서 안으로 갈수록 엔진이 만든 계층이다.</p>
+  <div class="viz onion" id="onion">
+    <div class="shell" style="--c:var(--ctx)">
+      <div class="lbl"><code>WITH customers AS ( … )</code><span>Python CTERewriter가 붙인 이름-그림자 CTE. 사용자 SQL이 요청한 <code>name</code>, <code>lifetime_value</code>만 노출</span></div>
+      <div class="shell" style="--c:var(--ctx)">
+        <div class="lbl"><code>AS "wren_src_customers"</code><span>바깥 별칭 rename — BigQuery가 <code>"customers".col</code>을 CTE 자기참조로 오인하는 문제 회피</span></div>
+        <div class="shell" style="--c:var(--eng)">
+          <div class="lbl"><code>AS __relation__1</code><span>RelationChain: <b>customers ⟕ lifetime_value</b> (<code>RIGHT OUTER JOIN … ON lifetime_value.id = customers.id</code>)</span></div>
+          <div class="shell row">
+            <div class="shell" style="--c:var(--eng)">
+              <div class="lbl"><code>AS lifetime_value</code><span>CalculationPlanNode: <code>SUM(amount) … GROUP BY id</code> — 고객 PK 단위 사전 집계</span></div>
+              <div class="shell" style="--c:var(--eng)">
+                <div class="lbl"><code>AS __relation__1</code><span>관계 <code>orders_customer</code> 조인: <code>orders.customer_id = customers.id</code></span></div>
+                <div class="shell row">
+                  <div class="shell" style="--c:var(--data)"><div class="lbl"><code>orders</code><span>필요 컬럼: amount, customer_id</span></div><div class="small">__source = <code>ref_sql</code>: <code>SELECT id, customer_id, amount FROM public.raw_orders</code></div></div>
+                  <div class="shell" style="--c:var(--data)"><div class="lbl"><code>customers</code><span>필요 컬럼: id</span></div><div class="small">__source = <code>"public".customers</code></div></div>
+                </div>
+              </div>
+            </div>
+            <div class="shell" style="--c:var(--data)"><div class="lbl"><code>customers</code><span>기준 모델 — 필요 컬럼: id, name</span></div><div class="small">__source = <code>"public".customers</code> (table_reference)</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="user-sql">SELECT name, lifetime_value FROM customers ORDER BY lifetime_value DESC LIMIT 5 <span class="muted">← 에이전트가 쓴 원문 그대로</span></div>
+  </div>
+  <p class="small muted">관찰: 필터·프로젝션 pushdown 등 일부 옵티마이저 규칙이 Unparser 호환성 문제로 의도적으로 꺼져 있어(<span class="ref">context.rs:369-415</span>) 출력이 깊게 중첩된다. 최종 최적화는 대상 DB 옵티마이저에 맡기는 셈이다.</p>
+
+  <h3>7.3 Lineage 기반 컬럼 프루닝</h3>
+  <p><code>AnalyzedWrenMDL</code>은 매니페스트를 분석해 세 개의 맵을 만든다 <span class="ref">mdl/lineage.rs</span>:</p>
+  <ul>
+    <li><code>source_columns_map</code> — 각 컬럼 식이 참조하는 식별자</li>
+    <li><code>required_fields_map</code> — 계산 필드가 최종적으로 필요로 하는 <b>물리 컬럼</b> (계산 필드가 다른 계산 필드에 의존해도 재귀적으로 해소)</li>
+    <li><code>required_dataset_topo</code> — 계산 필드가 필요로 하는 모델 조인 DAG (petgraph, 순환 시 거부)</li>
+  </ul>
+  <p>그래서 <code>SELECT id, amount FROM orders</code>는 <code>__source</code>에서 <code>amount, id</code>만 꺼내고, <code>customer_name</code>을 요청했을 때만 customers 조인이 생긴다. “쓰지 않은 관계는 조인하지 않는다”가 엔진 수준에서 보장된다.</p>
+
+  <h3>7.4 접근 제어 — RLAC / CLAC</h3>
+  <div class="grid2">
+    <div class="card">
+      <h4>Row-Level (RLAC)</h4>
+      <p class="small">모델에 <code>{name, required_properties, condition}</code>를 선언. 조건 안의 <code>@session_nation</code> 같은 세션 프로퍼티를 <b>리터럴로만</b> 치환해(주입 방지) <code>ModelPlanNode.rlac_filter</code>로 저장하고, 모델 투영 바로 위에 <code>Filter</code>로 붙인다. 관계로 끌려온 모델에도 적용된다.</p>
+<pre><code class="sql">-- rule:    c_nationkey = @session_nation
+-- session: session_nation = 1
+SELECT * FROM customer
+-- ⇒ SELECT … FROM (
+--      SELECT … FROM (… customer AS __source …)
+--      AS customer
+--    WHERE customer.c_nationkey = 1) AS customer</code></pre>
+      <p class="ref">테스트 스냅샷: core/wren-core/core/src/mdl/mod.rs (~2671)</p>
+    </div>
+    <div class="card">
+      <h4>Column-Level (CLAC)</h4>
+      <p class="small">컬럼에 <code>{operator, threshold, required_properties}</code>를 선언. 조건을 만족하지 않으면 그 컬럼은 <b>DataFusion 테이블 스키마에서 아예 빠진다</b>. 명시적으로 쓰면 “not found”가 나고 <code>PermissionAnalyze</code> 모드로 재계획해 권한 에러로 바꿔 보여 주며, <code>SELECT *</code>에서는 조용히 제외된다. 계산 필드는 lineage상 모든 원천 컬럼까지 검사한다.</p>
+      <p class="small muted">참고: 엔진 프리미티브는 OSS에 있지만, 사용자·그룹과 연동된 행/열 보안 관리 기능은 상용(Wren AI Cloud / Enterprise) 영역으로 공개 경계에 명시돼 있다.</p>
+    </div>
+  </div>
+  <div class="callout warn"><b>알려진 제약.</b> 상관 서브쿼리 안의 바깥 컬럼 참조를 해석하지 못한다(TPC-H Q2, Q4, Q15, Q17, Q20, Q21, Q22 영향). to-many 계산은 PK 필수, CLAC 규칙당 프로퍼티 1개, RLAC 프로퍼티 값은 리터럴만 허용. <span class="ref">.claude/CLAUDE.md · access_control/mod.rs</span></div>
+</section>
+
+<!-- ============ 8. MEMORY ============ -->
+<section id="memory">
+  <h2><span class="num">8</span>매커니즘 ④ 메모리와 학습 루프</h2>
+  <p class="sub-lede">메모리는 의미를 정의하지 않는다(그건 MDL의 일). 메모리의 일은 두 가지뿐이다 — <b>이 질문에 필요한 스키마 조각을 찾고(fetch)</b>, <b>비슷한 질문에서 통했던 SQL을 떠올리는 것(recall)</b>. 그리고 성공한 답을 다시 파일로 적어(store) 다음 질문을 쉽게 만든다.</p>
+  <div class="loopwrap">
+    <div id="loop" class="viz" style="margin:0"></div>
+    <div class="card loop-detail" id="loop-detail"></div>
+  </div>
+  <p class="small muted">순서는 CLI가 서빙하는 <code>usage</code> Skill 기준 <span class="ref">core/wren/src/wren/skills_content/usage/SKILL.md</span>. 노드를 클릭해 세부를 보자.</p>
+
+  <h3>8.1 무엇이 인덱싱되나</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>컬렉션</th><th>원천</th><th>행 단위</th><th>임베딩 대상</th></tr></thead>
+    <tbody>
+      <tr><td><code>schema_items</code></td><td>MDL + <code>knowledge/rules/</code></td><td>model · column · relationship · view · cube · measure · cube_dimension · time_dimension <b>요소당 1행</b> (청킹 없음)</td><td>합성 문장. 예: <code>Column 'amount' (DOUBLE) in model 'orders': … Calculated: … Relationship: … Accepted values: …</code> (모델 행은 앞 20개 컬럼까지)</td></tr>
+      <tr><td><code>query_history</code></td><td><code>knowledge/sql/*.md</code> (+ 자동 생성 seed 쌍)</td><td>NL→SQL 쌍 1개당 1행</td><td><b>NL 문장만</b> 임베딩</td></tr>
+    </tbody>
+  </table></div>
+  <p class="small">기본 임베딩: <code>paraphrase-multilingual-MiniLM-L12-v2</code> (384차원, max_seq_length 128, sentence-transformers 또는 ONNX) <span class="ref">memory/embeddings.py:27-31</span>. 다국어 모델이라 한국어 질문으로 영어 스키마를 찾는 것도 가능하지만, 128 토큰을 넘는 긴 설명은 잘린다.</p>
+
+  <h3>8.2 “Hybrid retrieval”의 실체 — 크기 스위치</h3>
+  <p>README는 “hybrid retrieval”이라 부르지만, 코드상 BM25·RRF·리랭커는 없다. 하이브리드는 <b>스키마 크기에 따라 전략을 바꾸는 것</b>이다.</p>
+  <div class="mermaid-box" data-mmd="m-fetch"><span class="loading">diagram…</span></div>
+  <figcaption><span class="ref">memory/store.py get_context · schema_indexer.py SCHEMA_DESCRIBE_THRESHOLD = 30_000</span></figcaption>
+  <div class="grid2">
+    <div class="card"><h4>recall — LanceDB 백엔드 (<code>[memory]</code> extra)</h4><p class="small" style="margin:0"><code>query_history</code>에 대한 벡터 검색(기본 limit 3, datasource 필터 가능). “monthly revenue”로 저장하고 “sales per month”로 찾는 <b>의미 매칭</b>이 된다.</p></div>
+    <div class="card"><h4>recall — grep 백엔드 (기본, 무의존)</h4><p class="small" style="margin:0"><code>knowledge/sql/*.md</code>를 직접 읽어 <code>[a-z0-9]{2,}</code> 토큰 교집합 개수로 점수, NL에 질문 전체가 부분문자열로 들어 있으면 <b>+5</b>. 인덱스가 없으니 <code>index</code>는 no-op이고, 스키마 검색(<code>fetch</code>)은 불가.</p></div>
+  </div>
+
+  <h3>8.3 질의 한 번의 전체 시퀀스</h3>
+  <div class="mermaid-box" data-mmd="m-seq"><span class="loading">diagram…</span></div>
+  <div class="callout">store는 <code>knowledge/sql/&lt;slug&gt;.md</code>를 쓴다(frontmatter: <code>nl</code>, <code>sql</code>, <code>source</code>, 선택 <code>tags</code>·<code>datasource</code>·<code>created_at</code>; slug는 NL 소문자화 최대 60자 → 같은 질문은 같은 파일을 갱신). 실패했거나, 사용자가 틀렸다고 했거나, 탐색용 <code>SELECT * … LIMIT</code>이면 저장하지 않도록 Skill이 지시한다. <b>“학습”의 정체는 모델 파인튜닝이 아니라 리뷰 가능한 few-shot 예시의 누적</b>이다.</div>
+</section>
+
+<!-- ============ 9. SKILLS ============ -->
+<section id="skills">
+  <h2><span class="num">9</span>매커니즘 ⑤ Skills — 워크플로를 “배포”하는 방법</h2>
+  <p class="sub-lede">Wren은 UI 대신 <b>Markdown 워크플로</b>를 배포한다. 핵심 트릭은 <i>점진적 공개(progressive disclosure)</i>와 <i>버전 고정</i>이다: 에이전트에는 ~50줄짜리 발견용 스텁만 설치하고, 실제 가이드는 설치된 <code>wrenai</code> 휠 안에서 <code>wren skills get</code>으로 꺼낸다. 그래서 스킬 문서와 CLI 동작이 어긋날 일이 없다.</p>
+  <div class="disc">
+    <div class="box" style="--c:var(--agent)"><b>① 발견 스텁</b><code>npx skills add Canner/WrenAI</code><br><span class="small">에이전트 스킬 폴더에 <code>skills/wren/SKILL.md</code>(트리거 키워드 + 명령 목록)만 설치. <code>allowed-tools: Bash(wren:*)</code></span></div>
+    <div class="arr">→</div>
+    <div class="box" style="--c:var(--ctx)"><b>② 온디맨드 가이드</b><code>wren skills get usage [--full]</code><br><span class="small"><code>importlib.resources</code>로 휠 내부 <code>skills_content/&lt;name&gt;/SKILL.md</code>를 출력. <code>--full</code>이면 <code>references/*.md</code>까지 이어 붙임</span></div>
+    <div class="arr">→</div>
+    <div class="box" style="--c:var(--eng)"><b>③ 프리미티브 실행</b><code>wren memory fetch / dry-plan / query / store</code><br><span class="small">가이드가 지시한 순서대로 에이전트가 Bash로 CLI 호출. 결과·에러가 대화 안에 트레이스로 남음</span></div>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th>Skill</th><th>하는 일</th></tr></thead>
+    <tbody>
+      <tr><td><code>onboarding</code></td><td>환경 점검 → 프로필(.env) 연결 → 프로젝트 스캐폴드 → 첫 쿼리까지 end-to-end</td></tr>
+      <tr><td><code>generate-mdl</code></td><td>DB를 탐색해 타입 정규화·관계 탐지 후 MDL YAML 생성 (“scaffold fast”)</td></tr>
+      <tr><td><code>usage</code></td><td>데이터 질문 응답: fetch → recall → (분해) → SQL → dry-plan → query → store, 2단계 에러 진단</td></tr>
+      <tr><td><code>enrich-context</code></td><td>비즈니스 맥락 보강(enum 의미, 단위, NULL 의미, 기본 필터, 큐브) — grill / auto-pilot 모드 (“enrich deep”)</td></tr>
+      <tr><td><code>dlt-connector</code></td><td>SaaS(HubSpot, Stripe…) → dlt → DuckDB → Wren 프로젝트</td></tr>
+      <tr><td><code>genbi</code></td><td>컨텍스트 레이어로 브라우저 대시보드 앱을 만들고 Vercel/Cloudflare에 배포</td></tr>
+      <tr><td><code>wren-planner</code></td><td>응답·대시보드 계획 수립, Wren private agent에 위임</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid2">
+    <div class="card">
+      <h4><code>wren ask --guided</code> vs <code>--direct</code></h4>
+      <p class="small">LLM 호출 없이 <b>프롬프트 템플릿만 채워</b> 출력한다. 약한 모델용 <code>--guided</code>는 “TASK TYPE A: context show → recall → 모델 이름으로 SQL → dry-plan → query” 같은 엄격한 절차와 “컬럼명을 지어내지 말 것, 자격증명을 채팅으로 묻지 말 것” 제약을 붙이고, 강한 모델용 <code>--direct</code>는 4줄로 “<code>wren skills list</code>를 보라”만 붙인다. 모델 역량에 따라 <b>가드레일 두께를 조절</b>하는 발상.</p>
+    </div>
+    <div class="card">
+      <h4>enrich-context: grill vs auto-pilot</h4>
+      <p class="small"><b>Grill</b> — 한 번에 하나씩 질문(“정본 orders 테이블은?”, “status=4는?”)하고 초안·저장 위치를 제안, 사용자가 수락/수정/건너뛰기. 라이브 DB 샘플링(LIMIT 30)은 1회 동의 후 사용. <b>Auto-pilot</b> — <code>raw/</code>의 PDF·용어집·SQL 이력을 읽어 직접 반영하되, 기존 MDL과 충돌·새 메트릭/관계·모호한 저장 위치는 grill로 승격. MDL 수정마다 <code>wren context validate</code>, 실패 시 되돌림, 신뢰도 태그 감사 목록 유지. <span class="muted">— 전부 프롬프트 수준 지시이며 Python 구현은 없다.</span></p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 10. GOVERNANCE ============ -->
+<section id="governance">
+  <h2><span class="num">10</span>매커니즘 ⑥ 거버넌스 — 계획 전·중·후의 게이트</h2>
+  <p class="sub-lede">“에이전트가 추측하면 <b>시끄럽게 실패</b>시킨다”가 원칙이다. 아래 에러 메시지는 실제 CLI 실행 결과다(<code>WREN_HOME</code>에 <code>{"strict_mode": true, "denied_functions": ["pg_sleep"]}</code> 설정).</p>
+  <div class="viz gates" id="gates"></div>
+  <h3>10.1 Declared defaults — 규칙을 “주입”하지 않고 “누락 시 거부”</h3>
+  <p><code>knowledge/rules/*.md</code>의 frontmatter <code>defaults:</code>에 <b>타입이 있는</b> 규칙을 선언한다. 산문에서 추론하지 않으며, 잘못된 선언은 <code>wren context validate</code> 실패로 이어진다. governed 호스트(<code>governed-stdio</code>, <code>serve agent</code>)는 SQL AST를 분석해(CTE·서브쿼리를 따라 컬럼 출처 추적) 규칙이 적용됐는지 증명하고, 아니면 실행하지 않고 <b>재작성 힌트</b>와 함께 돌려보낸다.</p>
+  <div class="grid2">
+<pre><code><span class="key">defaults</span>:
+  - <span class="key">id</span>: exclude-test-accounts
+    <span class="key">kind</span>: exclude_rows          <span class="cm"># 행 제외</span>
+    <span class="key">column</span>: customers.is_test
+    <span class="key">exclude</span>: true
+    <span class="key">covers</span>: {reaching: customers, via: many_to_one}
+    <span class="key">when</span>: aggregated            <span class="cm"># 집계할 때만</span></code></pre>
+    <div class="tbl" style="margin:10px 0"><table>
+      <thead><tr><th>kind</th><th>보장하는 것</th></tr></thead>
+      <tbody>
+        <tr><td><code>exclude_rows</code></td><td>지정 값의 행이 걸러졌는가 (MANY_TO_ONE으로 닿는 모델 포함)</td></tr>
+        <tr><td><code>require_rate_join</code></td><td>금액 집계 시 통화·기준일(on-or-before) 환율 조인을 했는가</td></tr>
+        <tr><td><code>sale_statuses</code></td><td>정확히 선언된 상태 집합만 남겼는가 (3값 NULL 논리 포함 집합 연산)</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+  <div class="callout warn"><b>직접 확인한 사각지대.</b> 단일 테이블 쿼리에서 <i>비한정(unqualified)</i> 미존재 컬럼(<code>SELECT total_price FROM orders</code>)은 dry-plan을 <b>통과</b>한다(strict mode에서도). 리라이터가 모델 컬럼으로 해석하지 못한 이름을 그대로 남기고 <code>SELECT 1</code> CTE만 만들기 때문으로, DB 실행(또는 <code>dry-run</code>) 단계에서야 실패한다. 반면 <code>o.total_price</code>처럼 한정하면 계획 단계에서 “Valid fields are …”로 즉시 실패한다. usage Skill이 “dry-plan 성공 후 실행 실패 → dry-run으로 DB 레이어 진단”을 별도 단계로 두는 이유이기도 하다. <span class="muted">(wrenai 0.18.0, -d postgres)</span></div>
+  <h3>10.2 Governed agent 경로 (serve agent)</h3>
+  <p><code>wren serve agent</code>는 신뢰된 <code>service.yml</code>(caller, project_id, policy, private_model)을 받아 컨텍스트 스냅샷을 로드하고, <b>외부 Node 런타임</b>을 띄워 LLM 루프를 돌린다. Python은 호스트로서 도구 콜백(<code>list_context</code>, <code>read_context</code>, <code>run_sql</code>, <code>clarify</code>…)·정책·감사를 맡고, SQL 예산은 “재작성 2회 + 엔진 실패 후 재시도 1회”, 워커 결과는 최대 100행 × 20열로 제한된다. 에러는 <code>{error, code, rules?, hint}</code> 형태로, 예외 원문 대신 고정 메시지 테이블에서 나온다(정보 누출 방지). OSS 코어에서 LLM이 개입하는 유일한 경로이며 상용 “Agentic Mode”와 맞닿아 있다.</p>
+</section>
+
+<!-- ============ 11. GENBI ============ -->
+<section id="genbi">
+  <h2><span class="num">11</span>매커니즘 ⑦ GenBI 앱 — 같은 시맨틱을 브라우저에서</h2>
+  <p class="sub-lede">“답변”을 넘어 “공유 가능한 대시보드”까지가 Wren이 말하는 GenBI 루프(Know → Generate → Deploy)다. 흥미로운 점은 <b>CLI가 앱을 만들지 않는다</b>는 것 — CLI는 에이전트에게 줄 빌드 지시문(모델·컬럼 인벤토리, 데이터 모드 가이드)을 출력하고, 앱 코드는 에이전트가 쓴다.</p>
+  <div class="mermaid-box" data-mmd="m-genbi"><span class="loading">diagram…</span></div>
+  <div class="grid3">
+    <div class="card"><h4>wren-core-wasm</h4><p class="small" style="margin:0">JS API: <code>new WrenEngine()</code>, <code>registerParquet/Csv/Json</code>, <code>loadMDL(mdl, source)</code>, <code>query(sql)</code>, <code>cubeQuery</code>, <code>listCubes</code>. <code>Mode::LocalRuntime</code>로 DataFusion이 <b>직접 실행</b>(방언 unparse 없음). 바이너리가 수십 MB(문서마다 ~57–68MB, gzip ~14MB)라 앱에 번들하지 않고 unpkg에서 로드(빌드 지시문은 0.4.1 고정).</p></div>
+    <div class="card"><h4>데이터 모드</h4><p class="small" style="margin:0"><b>snapshot</b>: parquet/duckdb 파일을 <code>apps/&lt;name&gt;/data/</code>에 동봉해 클라이언트에서 쿼리. <b>live</b>: 엔드포인트 설정만 두고 자격증명은 절대 인라인하지 않음(배포 origin에 CORS 필요). wasm의 <code>loadMDL</code>은 세션 프로퍼티를 빈 맵으로 넘기므로 세션 기반 RLAC는 쓸 수 없다.</p></div>
+    <div class="card"><h4>verify → deploy</h4><p class="small" style="margin:0"><code>verify</code>는 브라우저 없이 구조 검사(index.html, 유효한 mdl.json, 데이터 자산)와 시크릿 스캔. 실패하면 deploy 중단. Vercel은 REST v13에 base64 파일 인라인 업로드(CLI 불필요), Cloudflare는 <code>wrangler pages deploy</code>. 토큰은 env/.env에서만.</p></div>
+  </div>
+</section>
+
+<!-- ============ 12. INTERFACES ============ -->
+<section id="interfaces">
+  <h2><span class="num">12</span>인터페이스 — CLI · MCP · SDK</h2>
+  <div class="grid2">
+    <div>
+      <h4>CLI 명령 그룹</h4>
+      <div class="tbl" style="margin-top:4px"><table>
+        <tbody>
+          <tr><td><code>wren query</code> / <code>--sql</code></td><td>계획 + 실행 → Arrow → table/CSV/JSON</td></tr>
+          <tr><td><code>wren dry-plan</code></td><td>DB 없이 전개된 SQL만 출력</td></tr>
+          <tr><td><code>wren dry-run</code></td><td>실제 DB에서 검증(행 반환 없음)</td></tr>
+          <tr><td><code>wren context …</code></td><td>init · import(dbt, ossie) · validate · build · show · instructions</td></tr>
+          <tr><td><code>wren profile …</code></td><td>add · list · switch · debug · rm</td></tr>
+          <tr><td><code>wren memory …</code></td><td>index · fetch · recall · store · status · check · watch · export</td></tr>
+          <tr><td><code>wren cube …</code></td><td>list · describe · query (measure/dimension 구조화 질의)</td></tr>
+          <tr><td><code>wren genbi …</code></td><td>build · verify · deploy · list · open</td></tr>
+          <tr><td><code>wren serve mcp|agent</code></td><td>MCP 서버 / governed agent</td></tr>
+          <tr><td><code>wren skills</code> · <code>wren ask</code></td><td>워크플로 가이드 서빙 · 프롬프트 래핑</td></tr>
+          <tr><td><code>wren cloud …</code></td><td>Git Sync 바인딩(이후엔 <code>git push</code>가 인터페이스)</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+    <div>
+      <h4>MCP 서버 (<code>wren serve mcp</code>)</h4>
+      <p class="small">in-process <code>WrenEngine</code> + <code>target/mdl.json</code>. stdio/http. <code>--no-connect</code>면 DB가 필요한 도구를 숨기고, <code>--allow-write</code>일 때만 <code>store_query</code>를 노출한다.</p>
+      <div class="schema-list">
+        <span class="m">run_sql</span><span class="m">dry_plan</span><span class="m">dry_run</span><span class="m">query_cube</span><span>get_mdl</span><span>list_models</span><span>describe_model</span><span>list_cubes</span><span>describe_cube</span><span>list_functions</span><span>get_instructions</span><span>get_context</span><span>recall_queries</span><span>describe_schema</span><span>list_knowledge</span><span class="q">store_query</span>
+      </div>
+      <p class="small">리소스: <code>wren://mdl</code>, <code>wren://instructions</code>, <code>wren://knowledge/{name}</code> … · 프롬프트: <code>wren_workflow</code></p>
+      <h4>Cube 질의 → SQL (실제 출력)</h4>
+<pre><code class="sql">-- wren cube query -c order_metrics --measures total_revenue,order_count
+--   --dimensions customer_id --order-by total_revenue:desc -l 5 --sql-only
+SELECT customer_id AS customer_id, SUM(amount) AS total_revenue,
+       COUNT(*) AS order_count
+FROM orders GROUP BY 1 ORDER BY 2 DESC LIMIT 5</code></pre>
+      <p class="small muted">큐브는 Rust <code>cube_query_to_sql</code>이 평범한 GROUP BY SQL로 바꾸고, 그 SQL이 다시 일반 MDL 파이프라인(위 6장)을 탄다. 예전 <code>Metric</code> 타입은 <code>Cube</code>로 대체됐다.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 13. COMPARE ============ -->
+<section id="compare">
+  <h2><span class="num">13</span>경쟁·비교 — 어디에 서 있나</h2>
+  <p class="sub-lede">2026년 업계의 공통 결론은 “LLM 선택보다 시맨틱 모델이 정확도를 더 좌우한다”이다(예: Snowflake는 동일 LLM에 시맨틱 모델만 추가해 정확도가 크게 올랐다고 보고). 차이는 <b>의미를 어디에 두고, LLM을 어디에 두며, 얼마나 이식 가능한가</b>에서 갈린다.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>제품</th><th>정체성</th><th>LLM 위치</th><th>의미 정의</th><th>SQL 처리</th><th>비스키마 지식·학습</th><th>이식성</th></tr></thead>
+    <tbody>
+      <tr><td><b>Wren AI (현재)</b></td><td>에이전트용 컨텍스트 레이어 + 시맨틱 엔진</td><td>외부 에이전트</td><td>MDL YAML + rules/sql Markdown</td><td>에이전트가 모델 위 SQL 작성 → 엔진이 전개·방언 변환</td><td><span class="dot y"></span> rules, NL→SQL 메모리, enrich 워크플로</td><td><span class="dot y"></span> 22+ 소스, Git 파일, OSS</td></tr>
+      <tr><td>Wren GenBI Classic (v1)</td><td>셀프호스트 채팅 BI 앱</td><td>제품 내부</td><td>UI에서 모델링한 MDL</td><td>내부 RAG → 생성 → dry-run → 자동 보정</td><td><span class="dot p"></span> SQL pairs, instructions (Qdrant)</td><td><span class="dot p"></span> 동결(보안 패치 없음)</td></tr>
+      <tr><td>Cube</td><td>헤드리스 시맨틱 레이어</td><td>외부 (MCP 제공) + 자사 에이전트</td><td>Cube 데이터 모델(YAML/JS)</td><td>measure/dimension API·SQL API, 사전 집계 캐시</td><td><span class="dot p"></span> 모델 중심</td><td><span class="dot y"></span> 다중 웨어하우스</td></tr>
+      <tr><td>dbt Semantic Layer</td><td>dbt 내 메트릭 레이어 (MetricFlow)</td><td>외부 (dbt MCP 서버)</td><td>dbt YAML 메트릭/시맨틱 모델</td><td>메트릭 질의 → MetricFlow가 SQL 생성</td><td><span class="dot p"></span> dbt 문서/메타</td><td><span class="dot p"></span> dbt 생태계 전제</td></tr>
+      <tr><td>Snowflake Cortex Analyst</td><td>매니지드 NL→SQL</td><td>플랫폼 내부</td><td>Semantic View / YAML</td><td>플랫폼이 생성·실행</td><td><span class="dot p"></span> verified queries</td><td><span class="dot n"></span> Snowflake 전용</td></tr>
+      <tr><td>Databricks Genie</td><td>매니지드 대화형 분석</td><td>플랫폼 내부</td><td>Unity Catalog Metric View, 지시문</td><td>플랫폼이 생성·실행</td><td><span class="dot p"></span> 예시 SQL, 지시문</td><td><span class="dot n"></span> Databricks 전용</td></tr>
+      <tr><td>Vanna</td><td>RAG 기반 Text-to-SQL 라이브러리</td><td>라이브러리 내부</td><td>DDL·문서·SQL 예시 학습</td><td>LLM이 raw SQL 생성 → 직접 실행</td><td><span class="dot y"></span> 예시 SQL 축적</td><td><span class="dot y"></span> OSS, DB 무관 (의미 엔진 없음)</td></tr>
+    </tbody>
+  </table></div>
+  <p class="small muted"><span class="dot y"></span> 강함 <span class="dot p"></span> 부분적 <span class="dot n"></span> 제한적 — 경쟁 제품 칸은 공개 자료 기준의 정성 비교. Wren의 차별점은 “의미 엔진(결정론적 전개)” + “비스키마 지식(rules·메모리)” + “외부 에이전트 우선”의 조합이다.</p>
+</section>
+
+<!-- ============ 14. VERDICT ============ -->
+<section id="verdict">
+  <h2><span class="num">14</span>종합 평가</h2>
+  <div class="grid2 verdict">
+    <div class="card">
+      <h4>강점</h4>
+      <ul class="small">
+        <li><b>LLM 판단 영역의 구조적 축소.</b> 조인·계산식·권한을 엔진이 쥐므로 “틀린 조인으로 그럴듯한 숫자”가 나오는 대표 실패를 원천 차단.</li>
+        <li><b>사용자 SQL 무손상 CTE 리라이팅.</b> 에이전트가 쓴 SQL이 결과에 그대로 남아 리뷰·디버깅이 쉽고, 의미론(wren-core)과 방언(sqlglot)이 분리돼 22+ 소스 확장이 가볍다.</li>
+        <li><b>Markdown이 진실, 인덱스는 파생.</b> 지식이 PR로 리뷰되고 벤더 밖으로 이동 가능. grep 백엔드로 무의존 시작도 가능.</li>
+        <li><b>에이전트 불가지론.</b> CLI·MCP·SDK·Skill로 어떤 에이전트든 붙고, 더 강한 모델로 바꾸면 그대로 좋아진다.</li>
+        <li><b>같은 엔진의 다중 런타임.</b> Python(PyO3)·브라우저(wasm)에서 동일한 MDL 의미론.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>약점 · 리스크</h4>
+      <ul class="small">
+        <li><b>규율 의존.</b> 일반 CLI 경로에서 fetch/recall/dry-plan 순서는 Skill이 “권하는” 것이지 강제가 아니다(강제는 governed 호스트에서만).</li>
+        <li><b>검색 품질의 천장.</b> “hybrid”는 크기 스위치 + 순수 벡터, BM25·리랭커 없음, 기본 384차원 MiniLM·128토큰 — 대형 스키마에서 스키마 링킹이 병목이 될 수 있다.</li>
+        <li><b>엔진 제약.</b> 상관 서브쿼리 미지원, 출력 SQL의 깊은 중첩(pushdown 비활성), dry-plan의 비한정 컬럼 사각지대.</li>
+        <li><b>급격한 변화.</b> 2026-05 대개편(v1→현재), schema_version 5, 활발한 API 변화 — 프로덕션 도입 시 버전 고정 필요.</li>
+        <li><b>Open core 경계.</b> 사용자·그룹 기반 행/열 보안, GenBI UI, Agentic Mode 등은 상용.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>적합</h4>
+      <ul class="small">
+        <li>Claude Code·Cursor 같은 코딩 에이전트로 데이터 분석을 하려는 팀</li>
+        <li>비즈니스 정의가 DB 밖(문서·슬랙·분석가 머리)에 흩어져 있는 조직</li>
+        <li>여러 웨어하우스 위에 하나의 거버넌스 표면이 필요한 경우</li>
+        <li>지식을 Git으로 리뷰·이관하고 싶고 벤더 락인을 피하려는 경우</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>부적합</h4>
+      <ul class="small">
+        <li>클릭만으로 쓰는 완제품 채팅 BI가 필요한 경우 (→ 상용 Wren AI 또는 다른 제품)</li>
+        <li>모델링 리뷰를 전혀 하고 싶지 않은 경우 (스캐폴드도 검토가 필요)</li>
+        <li>비정형 문서 위의 RAG가 본 목적인 경우</li>
+        <li>상관 서브쿼리가 핵심인 복잡한 분석 SQL 워크로드</li>
+      </ul>
+    </div>
+  </div>
+  <h3>엔지니어 관점 인사이트 — 다른 시스템에도 가져다 쓸 패턴</h3>
+  <ol>
+    <li><b>“LLM이 결정할 표면을 줄이고, 나머지는 컴파일러로.”</b> 의미를 선언 파일로 고정하고 결정론적 컴파일러(여기선 DataFusion 분석 규칙 + Unparser)로 펼치는 구조는 SQL 외에도 API 호출·IaC 생성 에이전트에 그대로 적용된다.</li>
+    <li><b>이름 그림자 CTE.</b> 사용자 쿼리를 AST째 고치는 대신 같은 이름의 CTE를 앞에 붙이면 원문 보존과 의미 주입을 동시에 얻는다. 뷰·가상 테이블을 지원하는 어떤 SQL 프록시에도 유용한 트릭.</li>
+    <li><b>정책은 계획 전·후 두 번.</b> 뷰 statement나 <code>ref_sql</code>이 인라인되며 쓰기문이 끼어들 수 있으므로, 입력 SQL뿐 아니라 <i>계획된</i> SQL도 다시 검사한다.</li>
+    <li><b>Skill은 도구가 직접 서빙한다.</b> 문서를 에이전트 폴더에 복사하지 않고 CLI가 자기 버전에 맞는 가이드를 출력 → 문서·동작 드리프트 제거. CLI를 에이전트에 붙이는 모든 제품에 권할 만한 패턴.</li>
+    <li><b>학습 = 리뷰 가능한 few-shot의 누적.</b> 파인튜닝 대신 확인된 NL→SQL을 파일로 쌓고 인덱스는 파생물로 둔다. 감사·롤백·공유가 쉬운 “에이전트 메모리”의 현실적 형태.</li>
+    <li><b>“주입”보다 “누락 시 거부 + 힌트”.</b> declared defaults는 필터를 몰래 끼우지 않고, 빠졌음을 증명해 에이전트에게 고치게 한다 — 결과 SQL이 사람이 읽은 그대로 실행된다는 투명성을 지킨다.</li>
+  </ol>
+</section>
+
+<section id="sources">
+  <h2>출처</h2>
+  <ul class="small">
+    <li>소스 코드: <a href="https://github.com/Canner/WrenAI">github.com/Canner/WrenAI</a> @ <code>9907739</code> (2026-12-02) — <code>core/wren-core</code>, <code>core/wren/src/wren</code>, <code>skills/</code>, <code>examples/v5-jaffle</code></li>
+    <li>실행 검증: <code>pip install wrenai==0.18.0</code>, v5-jaffle 사본에 계산 필드를 추가해 <code>wren context build</code> / <code>dry-plan</code> / <code>cube query --sql-only</code> 실행 (2026-12-06)</li>
+    <li>공식 문서: <code>docs/core/concepts/*</code>, <code>docs/core/reference/architecture.md</code> · <a href="https://docs.getwren.ai">docs.getwren.ai</a></li>
+    <li>블로그: <a href="https://getwren.ai/post/genbi-for-ai-agents-open-context-layer">GenBI for AI agents — open context layer (2026-06-22)</a>, <a href="https://getwren.ai/post/the-missing-context-layer-for-ai-agents-over-business-data">The missing context layer for AI agents over business data (2026-04-02)</a></li>
+    <li>보관된 엔진 저장소: <a href="https://github.com/Canner/wren-engine">github.com/Canner/wren-engine</a> (2026-05 archived)</li>
+    <li>업계 비교 맥락: <a href="https://docs.getdbt.com/blog/semantic-layer-vs-text-to-sql-2026">dbt — Semantic layer vs text-to-SQL (2026)</a>, <a href="https://cube.dev/articles/semantic-layer-for-ai-agents-2026">Cube — Semantic layer for AI agents 2026</a>, <a href="https://atlan.com/know/snowflake/cortex-analyst-vs-text-to-sql/">Atlan — Cortex Analyst vs text-to-SQL</a></li>
+    <li>이전 버전(v1 Classic) 분석: 같은 폴더의 <code>analysis.md</code></li>
+  </ul>
+  <footer>2026-12-06 작성 · 코드 레퍼런스는 분석 시점 커밋 기준이며 이후 변경될 수 있음</footer>
+</section>
+</main>
+</div>
+
+<!-- ================= Mermaid sources ================= -->
+<script type="text/x-mermaid" id="m-evolution">
+flowchart LR
+  subgraph V1["v1 · GenBI Classic — LLM이 제품 안에"]
+    direction TB
+    U1["사용자"] --> UI1["wren-ui<br/>Next.js 채팅"]
+    UI1 --> AIS["wren-ai-service<br/>의도 분류 · 검색 · 생성 · 보정"]
+    AIS --> LLM1["LLM<br/>LiteLLM"]
+    AIS --> QD[("Qdrant")]
+    AIS --> ENG1["wren-engine<br/>HTTP 서비스"]
+    ENG1 --> DB1[("DB")]
+  end
+  subgraph V2["현재 · Open Context Engine — LLM은 사용자의 에이전트"]
+    direction TB
+    U2["사용자"] --> AG["에이전트<br/>Claude Code · Cursor · MCP"]
+    AG -. "Skill이 순서 안내" .-> CLI["wren CLI · SDK · MCP"]
+    CLI --> CTX["프로젝트 파일<br/>MDL · knowledge"]
+    CLI --> MEM[("LanceDB / grep")]
+    CLI --> CORE["wren-core<br/>in-process PyO3"]
+    CORE --> DB2[("22+ DB")]
+  end
+  V1 == "2026-05-07 엔진 통합" ==> V2
+  classDef agent fill:#fef3c7,stroke:#d97706,color:#111111
+  classDef ctx fill:#e0e7ff,stroke:#4f46e5,color:#111111
+  classDef eng fill:#ccfbf1,stroke:#0d9488,color:#111111
+  classDef data fill:#e2e8f0,stroke:#64748b,color:#111111
+  class LLM1,AG agent
+  class UI1,AIS,CLI,CTX ctx
+  class ENG1,CORE eng
+  class QD,MEM,DB1,DB2,U1,U2 data
+</script>
+
+<script type="text/x-mermaid" id="m-arch">
+flowchart TB
+  subgraph L1["① Agent workflow"]
+    AGT["에이전트 · LLM"] --> SK["Skills<br/>onboarding · usage · enrich-context · genbi"]
+  end
+  subgraph IF["인터페이스"]
+    CLI["wren CLI · Typer"]
+    MCP["MCP 서버"]
+    SDK["LangChain · Pydantic AI SDK"]
+  end
+  subgraph L2["② Project context"]
+    MDL["MDL YAML<br/>models · views · relationships · cubes"]
+    KN["knowledge/<br/>rules · sql"]
+    PRO["~/.wren/profiles.yml<br/>자격증명 · 환경"]
+    MEM[("memory index<br/>LanceDB")]
+  end
+  subgraph L3["③ Planning engine"]
+    POL["정책 검사<br/>read-only · strict · denied"]
+    CTE["CTERewriter<br/>sqlglot parse · qualify · CTE 주입"]
+    CORE["wren-core · Rust<br/>DataFusion 분석 규칙 · Unparser"]
+  end
+  subgraph L4["④ Execution"]
+    CONN["Connectors<br/>postgres · bigquery · snowflake · duckdb …"]
+    DS[("Data source")]
+  end
+  SK --> CLI
+  AGT --> MCP
+  AGT --> SDK
+  CLI --> L2
+  MCP --> L2
+  SDK --> L2
+  KN -- "index" --> MEM
+  MDL -- "context build" --> POL
+  POL --> CTE
+  CTE <-->|"모델별 transform_sql"| CORE
+  CTE -- "계획된 SQL" --> CONN --> DS
+  PRO --> CONN
+  classDef agent fill:#fef3c7,stroke:#d97706,color:#111111
+  classDef ctx fill:#e0e7ff,stroke:#4f46e5,color:#111111
+  classDef eng fill:#ccfbf1,stroke:#0d9488,color:#111111
+  classDef data fill:#e2e8f0,stroke:#64748b,color:#111111
+  classDef pol fill:#ffe4e6,stroke:#e11d48,color:#111111
+  class AGT,SK agent
+  class CLI,MCP,SDK,MDL,KN,PRO ctx
+  class CTE,CORE eng
+  class MEM,CONN,DS data
+  class POL pol
+</script>
+
+<script type="text/x-mermaid" id="m-core">
+flowchart TB
+  IN["모델 단위 SQL<br/>SELECT orders.customer_name, orders.amount FROM orders"]
+  subgraph S1["① 컨텍스트 준비 — SessionContext 1회 생성 · LRU 캐시"]
+    direction LR
+    REG["AnalyzedWrenMDL<br/>스키마 추론 · Lineage · 큐브 검증"] --> TBL["모델을 WrenDataSource로 등록<br/>scan 호출 불가 · CLAC 컬럼 제외"] --> LP["DataFusion<br/>create_logical_plan"]
+  end
+  subgraph S2["② Wren 분석 규칙 — 등록 순서대로"]
+    direction LR
+    R1["ExpandWrenViewRule<br/>뷰 인라인"] --> R2["ModelAnalyzeRule<br/>스코프별 사용 컬럼 수집<br/>TableScan → ModelPlanNode<br/>RLAC 필터 파싱"] --> R3["ModelGenerationRule<br/>ModelSourceNode → __source<br/>RelationChain → __relation__N<br/>CalculationPlanNode → GROUP BY PK"] --> R4["TimestampSimplify<br/>WrenTypeCoercion"]
+  end
+  subgraph S3["③ 최적화 · 역파싱"]
+    direction LR
+    OPT["제한된 옵티마이저<br/>EliminateJoin 등 · pushdown 비활성"] --> UNP["Unparser + WrenDialect<br/>BigQuery · MySQL · Oracle · MSSQL<br/>Snowflake · ClickHouse · Generic"] --> OUT["확장된 SQL"]
+  end
+  IN --> S1
+  S1 --> S2
+  S2 --> S3
+  classDef eng fill:#ccfbf1,stroke:#0d9488,color:#111111
+  classDef ctx fill:#e0e7ff,stroke:#4f46e5,color:#111111
+  class R1,R2,R3,R4,OPT,UNP,LP eng
+  class IN,OUT,REG,TBL ctx
+</script>
+
+<script type="text/x-mermaid" id="m-fetch">
+flowchart LR
+  Q["wren memory fetch -q 질문"] --> D["describe_schema<br/>MDL 전체를 평문으로"]
+  D --> C{"길이 30,000자 이하?"}
+  C -- "예 · 작은 스키마" --> F["strategy = full<br/>스키마 전문 반환<br/>임베딩 없음"]
+  C -- "아니오 · 큰 스키마" --> S["strategy = search<br/>질문 임베딩 → LanceDB 벡터 검색<br/>mdl_hash · item_type · model_name 필터<br/>top-k schema_items"]
+  classDef ctx fill:#e0e7ff,stroke:#4f46e5,color:#111111
+  classDef data fill:#e2e8f0,stroke:#64748b,color:#111111
+  classDef eng fill:#ccfbf1,stroke:#0d9488,color:#111111
+  class Q,D ctx
+  class F,S eng
+</script>
+
+<script type="text/x-mermaid" id="m-seq">
+sequenceDiagram
+  autonumber
+  participant U as 사용자
+  participant A as 에이전트 LLM
+  participant W as wren CLI
+  participant M as Memory
+  participant E as wren-core
+  participant D as DB
+  U->>A: 이번 분기 매출 상위 고객 5명?
+  A->>W: wren memory fetch -q "..."
+  W->>M: get_context
+  M-->>A: 관련 모델 · 컬럼 · 규칙
+  A->>W: wren memory recall -q "..."
+  W->>M: query_history 검색
+  M-->>A: 유사 NL-SQL 예시 3개
+  Note over A: 모델 이름으로 SQL 작성
+  A->>W: wren dry-plan --sql "..."
+  W->>E: 모델별 transform_sql
+  E-->>A: 확장된 SQL 또는 구조화 에러
+  A->>W: wren --sql "..."
+  W->>D: 커넥터로 실행
+  D-->>A: Arrow 결과
+  A-->>U: 답변
+  A->>W: wren memory store --nl --sql
+  W->>M: knowledge/sql/slug.md 기록 + 인덱스
+</script>
+
+<script type="text/x-mermaid" id="m-genbi">
+flowchart LR
+  A["에이전트"] --> B["wren genbi build<br/>빌드 지시문 출력"]
+  B --> C["에이전트가 앱 작성<br/>apps/name/index.html"]
+  C --> D["mdl.json 사본<br/>+ parquet · duckdb 스냅샷"]
+  D --> E["브라우저<br/>wren-core-wasm<br/>loadMDL → query"]
+  D --> F{"wren genbi verify<br/>구조 · 시크릿 스캔"}
+  F -- "통과" --> G["deploy<br/>Vercel · Cloudflare Pages"]
+  F -- "실패" --> C
+  G --> H["공유 URL<br/>.wren/apps.yml 상태 = deployed"]
+  classDef agent fill:#fef3c7,stroke:#d97706,color:#111111
+  classDef ctx fill:#e0e7ff,stroke:#4f46e5,color:#111111
+  classDef eng fill:#ccfbf1,stroke:#0d9488,color:#111111
+  classDef data fill:#e2e8f0,stroke:#64748b,color:#111111
+  class A,C agent
+  class B,F ctx
+  class E eng
+  class D,G,H data
+</script>
+
+<script type="module">
+/* ---------- helpers ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const KW = /\b(SELECT|FROM|WHERE|GROUP|BY|ORDER|LIMIT|WITH|AS|JOIN|RIGHT|LEFT|INNER|OUTER|ON|AND|OR|DESC|ASC|DELETE|INSERT|DATE|HAVING|IN|NOT|NULL|IS|CASE|WHEN|THEN|END)\b/g;
+const FN = /\b(SUM|COUNT|AVG|MIN|MAX|array_agg|pg_sleep)\b(?=\()/g;
+function hlSQL(src) {
+  // ⟦…⟧ marks emphasis; -- comments muted
+  return src.split("\n").map(line => {
+    let code = line, cm = "";
+    const i = line.indexOf("--");
+    if (i >= 0) { code = line.slice(0, i); cm = line.slice(i); }
+    let h = esc(code).replace(/'([^']*)'/g, '<span class="str">\'$1\'</span>')
+      .replace(KW, '<span class="kw">$1</span>').replace(FN, '<span class="fn">$1</span>');
+    h = h.replace(/⟦/g, "<mark>").replace(/⟧/g, "</mark>");
+    return h + (cm ? `<span class="cm">${esc(cm).replace(/⟦|⟧/g, "")}</span>` : "");
+  }).join("\n");
+}
+function hlYAML(src) {
+  return src.split("\n").map(l => {
+    const m = l.match(/^(\s*-?\s*)([A-Za-z_][\w_]*)(:)(.*)$/);
+    let out = m ? `${esc(m[1])}<span class="key">${esc(m[2])}</span>${m[3]}${esc(m[4])}` : esc(l);
+    return out.replace(/(#.*)$/, '<span class="cm">$1</span>');
+  }).join("\n");
+}
+document.querySelectorAll("code.sql").forEach(c => { c.innerHTML = hlSQL(c.textContent); });
+
+/* ---------- theme ---------- */
+const root = document.documentElement;
+function setTheme(t) {
+  if (t === "auto") root.removeAttribute("data-theme"); else root.setAttribute("data-theme", t);
+  document.querySelectorAll("nav.toc .theme button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.t === t)));
+  renderMermaid();
+}
+document.querySelectorAll("nav.toc .theme button").forEach(b => b.addEventListener("click", () => setTheme(b.dataset.t)));
+const isDark = () => root.getAttribute("data-theme") === "dark" || (!root.getAttribute("data-theme") && matchMedia("(prefers-color-scheme: dark)").matches);
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { if (!root.getAttribute("data-theme")) renderMermaid(); });
+
+/* ---------- TOC active ---------- */
+const links = [...document.querySelectorAll("nav.toc a")];
+const io = new IntersectionObserver(es => {
+  es.forEach(e => { if (e.isIntersecting) { links.forEach(a => a.classList.toggle("active", a.getAttribute("href") === "#" + e.target.id)); } });
+}, { rootMargin: "-20% 0px -70% 0px" });
+document.querySelectorAll("section[id], .tldr[id]").forEach(s => io.observe(s));
+
+/* ---------- 1. problem toggle ---------- */
+const PB = {
+  raw: {
+    seeTitle: "에이전트가 보는 것: 물리 테이블 목록 (의미 정보 없음)",
+    see: [["raw_orders", "q"], ["orders_v2", "q"], ["orders_legacy", "q"], ["customers", ""], ["customers_v3", "q"], ["payments.status INT", "q"], ["accounts.is_test", "q"], ["fx_rates", ""]],
+    sql: `SELECT c.name, SUM(⟦o.total⟧) AS revenue  -- ②
+FROM ⟦orders_v2⟧ o                        -- ①
+JOIN customers c ON ⟦o.user_id = c.id⟧    -- ③
+WHERE o.created_at >= '2026-10-01'        -- ④ 제외 규칙 없음
+GROUP BY 1 ORDER BY 2 DESC LIMIT 5;`,
+    gTitle: "추측해야 하는 지점 — 모두 스키마 밖의 지식",
+    guess: [
+      "정본 주문 테이블이 <code>orders_v2</code>인가 <code>raw_orders</code>인가? (이름만 보고 고른다)",
+      "<code>total</code>이 매출인가? <code>status = 4</code>(환불) 차감은? — enum 의미는 스키마에 없다",
+      "<code>orders.user_id = customers.id</code>가 승인된 조인 경로인가?",
+      "테스트 계정·내부 계정 제외 규칙, 통화 환산 규칙은?"
+    ],
+    n: 4, cls: "bad"
+  },
+  wren: {
+    seeTitle: "에이전트가 보는 것: MDL 모델 + 규칙 + 과거 예시 (memory fetch · recall)",
+    see: [["orders", "m"], ["customers", "m"], ["orders.customer_name (계산 필드)", "m"], ["relationship orders_customer", "m"], ["rules: 금액은 USD", "m"], ["sql: total revenue 예시", "m"]],
+    sql: `SELECT ⟦customer_name⟧, SUM(amount) AS revenue
+FROM ⟦orders⟧                  -- MDL 모델
+WHERE order_date >= DATE '2026-10-01'
+GROUP BY 1 ORDER BY 2 DESC LIMIT 5;
+-- 정본 테이블: 모델의 ref_sql이 결정
+-- customer_name 조인: 엔진이 관계로 전개`,
+    gTitle: "남은 결정과, 엔진·파일로 넘어간 결정",
+    guess: [
+      "정본 테이블 → <b>MDL 모델</b>의 <code>table_reference</code>/<code>ref_sql</code>이 결정 (raw 테이블은 strict mode에서 거부)",
+      "금액·enum 의미 → MDL 계산 필드·설명, <code>knowledge/rules</code>가 컨텍스트로 제공",
+      "조인 경로 → <code>relationships.yml</code> 조건으로 <b>엔진이 결정론적 전개</b>",
+      "제외 규칙 → <b>declared defaults</b>: 빠지면 governed 호스트가 실행 거부 + 재작성 힌트"
+    ],
+    n: 0, cls: "ok"
+  }
+};
+function showPB(k) {
+  const d = PB[k];
+  $("#pb-raw").setAttribute("aria-pressed", String(k === "raw"));
+  $("#pb-wren").setAttribute("aria-pressed", String(k === "wren"));
+  $("#pb-see-title").textContent = d.seeTitle;
+  $("#pb-see").innerHTML = d.see.map(([t, c]) => `<span class="${c}">${esc(t)}</span>`).join("");
+  $("#pb-sql").innerHTML = hlSQL(d.sql);
+  $("#pb-g-title").textContent = d.gTitle;
+  const ul = $("#pb-guess"); ul.className = "guess " + d.cls;
+  ul.innerHTML = d.guess.map((g, i) => `<li><span class="b">${d.cls === "bad" ? i + 1 : "✓"}</span><span>${g}</span></li>`).join("");
+  const bar = $("#pb-bar"); bar.style.width = (d.n / 4 * 100) + "%"; bar.style.background = d.n ? "var(--pol)" : "var(--eng)";
+  if (!d.n) bar.style.width = "3%";
+  $("#pb-count").textContent = d.n + " / 4";
+}
+$("#pb-raw").addEventListener("click", () => showPB("raw"));
+$("#pb-wren").addEventListener("click", () => showPB("wren"));
+showPB("raw");
+
+/* ---------- 2.1 layers ---------- */
+const LAYERS = [
+  ["Structural", "구조", "어떤 데이터가 있나? — 테이블·컬럼·타입·키·관계", "MDL <code>models</code>·<code>relationships</code> (generate-mdl로 스캐폴드)", "ship", 0],
+  ["Semantic", "의미", "데이터가 무엇을 뜻하나? — 계산 필드, enum 라벨, 정본 테이블", "MDL 계산 필드 · <code>views</code> · <code>cubes</code> · description", "ship", 1],
+  ["Business", "비즈니스", "이 회사에서는 무슨 뜻인가? — 활성 고객, 순매출, 내부 프로젝트명", "MDL + <code>knowledge/rules</code> · glossary", "ship", 2],
+  ["Operational", "운영", "어떻게 안전하게 쓰나? — 승인된 조인, 금지 계산, 쿼리 거버넌스", "strict mode · read-only · RLAC/CLAC · <b>declared defaults</b>", "dev", 3],
+  ["Behavioral", "행동", "무엇이 통했나? — 확인된 NL→SQL, 피드백, 메모리", "<code>knowledge/sql/*.md</code> + memory recall", "dev", 4]
+];
+const LC = ["var(--data)", "var(--eng)", "var(--ctx)", "var(--pol)", "var(--agent)"];
+$("#layers").innerHTML = LAYERS.map(([en, ko, q, w, st, i]) =>
+  `<div class="layer" style="border-left:4px solid ${LC[i]}">
+     <div class="nm">${i + 1}. ${en}<small>${ko}</small></div>
+     <div class="q">${q}</div>
+     <div class="where">→ ${w}</div>
+     <div class="st ${st}">● ${st === "ship" ? "Ships today" : "In active development"}</div>
+   </div>`).join("");
+
+/* ---------- 2.3 pillars ---------- */
+const PILLARS = [
+  ["Schema linking", "질문에 필요한 모델·컬럼·관계 찾기", "MDL + <code>wren memory fetch</code>"],
+  ["Value profiling", "실제 값의 의미 (<code>status = 4</code>는 환불)", "enrich-context 샘플링 · rules 인덱싱"],
+  ["Ambiguity detection", "질문이 불충분할 때 되묻기", "Skill 오케스트레이션 · governed <code>clarify</code>"],
+  ["Generation trace", "모델·조인·CTE가 어떻게 전개됐나", "<code>wren dry-plan</code>"],
+  ["Retry & repair", "실패 시 MDL 레이어 vs DB 레이어 진단", "구조화 에러 · <code>wren dry-run</code>"],
+  ["Eval", "정의·스키마 변경 시 회귀 탐지", "골든 NL-SQL 평가 (개발 중)"]
+];
+$("#pillars").innerHTML = PILLARS.map(([t, d, w]) => `<div class="pillar"><b>${t}</b><p>${d}</p><div class="w">→ ${w}</div></div>`).join("");
+
+/* ---------- 5. project tabs ---------- */
+const PROJ = [
+  ["models/orders", "yaml", `# models/orders/metadata.yml  (+ ref_sql.sql)
+name: orders
+properties:
+  description: One row per customer order, amount in USD.
+columns:
+  - name: id
+    type: INTEGER
+    is_primary_key: true
+  - name: customer_id
+    type: INTEGER
+  - name: amount
+    type: DOUBLE
+  - name: customer            # 관계 컬럼 (분석용으로 추가)
+    type: customers
+    relationship: orders_customer
+  - name: customer_name       # to-one 계산 필드 (분석용으로 추가)
+    type: VARCHAR
+    is_calculated: true
+    expression: customer.name
+primary_key: id
+# ref_sql.sql → SELECT id, customer_id, amount FROM public.raw_orders`],
+  ["relationships.yml", "yaml", `relationships:
+  - name: orders_customer
+    models:
+      - orders
+      - customers
+    join_type: MANY_TO_ONE
+    condition: orders.customer_id = customers.id`],
+  ["cubes/order_metrics", "yaml", `name: order_metrics
+base_object: orders
+measures:
+  - name: total_revenue
+    expression: SUM(amount)
+    type: DOUBLE
+  - name: order_count
+    expression: COUNT(*)
+    type: BIGINT
+dimensions:
+  - name: customer_id
+    expression: customer_id
+    type: INTEGER`],
+  ["views/customer_orders", "yaml", `name: customer_orders
+statement: |
+  SELECT c.name AS customer_name, o.id AS order_id, o.amount
+  FROM orders o
+  JOIN customers c ON o.customer_id = c.id
+properties:
+  description: Flattened order lines joined to their customer.`],
+  ["knowledge/rules", "md", `# knowledge/rules/business-rules.md
+
+- An order's \`amount\` is recorded in USD.
+- \`customers.name\` may be NULL for guest checkouts.`],
+  ["knowledge/sql", "yaml", `# knowledge/sql/total-revenue.md
+---
+nl: What is the total revenue across all orders?
+sql: |
+  SELECT SUM(amount) AS total_revenue FROM orders
+source: user
+tags:
+  - revenue
+---`]
+];
+$("#proj-tabs").innerHTML = PROJ.map(([n], i) => `<button role="tab" aria-selected="${i === 0}" data-i="${i}">${n}</button>`).join("");
+$("#proj-panels").innerHTML = PROJ.map(([n, t, s], i) => `<div class="tabpanel" role="tabpanel" ${i ? "hidden" : ""}><pre><code>${t === "yaml" ? hlYAML(s) : esc(s)}</code></pre></div>`).join("");
+$("#proj-tabs").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  [...$("#proj-tabs").children].forEach(x => x.setAttribute("aria-selected", String(x === b)));
+  [...$("#proj-panels").children].forEach((p, i) => p.hidden = String(i) !== b.dataset.i);
+});
+
+/* ---------- 6. planning stepper ---------- */
+const C = { agent: "var(--agent)", ctx: "var(--ctx)", eng: "var(--eng)", pol: "var(--pol)", data: "var(--data)" };
+const STEPS = [
+  { short: "에이전트 SQL", c: "agent", who: ["agent", "에이전트"], title: "0. 입력 — 모델 이름으로 쓴 SQL",
+    note: `<p>에이전트는 물리 테이블(<code>public.raw_orders</code>)이 아니라 MDL 모델 <code>orders</code>와 계산 필드 <code>customer_name</code>만 안다. 조인은 쓰지 않았다 — 고객 이름이 다른 테이블에 있다는 사실조차 몰라도 된다.</p>`,
+    ref: "wren dry-plan -d postgres --sql '…'",
+    code: `SELECT ⟦customer_name⟧, SUM(amount) AS revenue
+FROM ⟦orders⟧
+GROUP BY 1
+ORDER BY 2 DESC
+LIMIT 5` },
+  { short: "1차 정책", c: "pol", who: ["pol", "Python · policy.py"], title: "1. 파싱 + 1차 정책 검사",
+    note: `<ul><li>sqlglot으로 <b>대상 방언</b>(postgres) 기준 파싱</li><li><code>validate_sql_policy</code>: SELECT 외 루트 거부(<b>항상</b>), 데이터 변경 CTE·<code>SELECT INTO</code>도 트리 전체를 훑어 차단</li><li>strict mode면 MDL 밖 테이블·<code>read_csv</code> 같은 리더 함수 거부, <code>denied_functions</code> 차단</li></ul>`,
+    ref: "core/wren/src/wren/engine.py:_plan · policy.py",
+    code: `-- 통과. 실패했다면 예:
+-- DELETE FROM orders
+Error: [BLOCKED_STATEMENT] 'DELETE' is not a read-only query.
+       Only read-only SELECT statements are accepted.
+       phase=SQL_POLICY_CHECK
+
+-- SELECT * FROM public.raw_orders   (strict mode)
+Error: [MODEL_NOT_FOUND] Table 'raw_orders' is not defined in
+       the MDL manifest. phase=SQL_POLICY_CHECK` },
+  { short: "매니페스트 슬라이스", c: "ctx", who: ["ctx", "Python → Rust ManifestExtractor"], title: "2. 매니페스트 슬라이스 (extract_by)",
+    note: `<p>참조된 이름을 정규 모델명으로 해석(따옴표면 정확히, 아니면 대소문자 무시)한 뒤 <code>extract_by(["orders"])</code>로 <b>이 쿼리에 필요한 모델·관계만</b> 담은 부분 매니페스트를 만든다. 수백 개 모델이 있어도 계획 비용이 쿼리 크기에 비례하게 하는 장치. 실패하면(strict가 아닐 때) 전체 매니페스트로 폴백.</p><p>이어서 <code>get_session_context(...)</code>가 wren-core <code>SessionContext</code>를 만든다 — <code>(manifest, functions, properties, data_source)</code> 튜플로 <b>LRU 32개 캐시</b>.</p>`,
+    ref: "engine.py:_plan → get_manifest_extractor().extract_by()",
+    code: `full manifest:  models[orders, customers, …수백 개]
+                views[customer_orders], cubes[order_metrics]
+
+extract_by(["orders"])
+  → models:        orders, customers   ⟦← 관계로 닿는 모델 포함⟧
+    relationships: orders_customer` },
+  { short: "컬럼 수집", c: "ctx", who: ["ctx", "Python · CTERewriter"], title: "3. 컬럼 한정 + 모델별 사용 컬럼 수집",
+    note: `<p>sqlglot의 <code>qualify_tables</code> → <code>normalize_identifiers</code> → <code>qualify_columns</code>로 모든 컬럼 참조를 출처 테이블에 묶은 뒤, <b>모델별로 실제 쓰인 컬럼만</b> 모은다. 사용자가 직접 정의한 CTE 이름과 겹치는 참조, <code>CURRENT_ROLE</code> 같은 컬럼처럼 보이는 키워드는 따로 분리한다.</p><p><code>SELECT *</code>면 <code>None</code>(→ 컬럼 가시성은 CLAC에 맡김), <code>COUNT(*)</code>처럼 컬럼이 없으면 빈 목록(→ <code>SELECT 1</code>).</p>`,
+    ref: "mdl/cte_rewriter.py:_collect_model_columns",
+    code: `used_columns = {
+  "orders": [⟦"customer_name"⟧, ⟦"amount"⟧]
+}
+view_refs = {}          -- 뷰를 썼다면 여기에 수집
+
+-- 모델별로 wren-core에 보낼 최소 쿼리:
+SELECT "orders"."customer_name", "orders"."amount" FROM "orders"` },
+  { short: "wren-core 전개", c: "eng", who: ["eng", "Rust · wren-core (PyO3)"], title: "4. 모델별 wren-core 전개 (transform_sql)",
+    note: `<p>최소 쿼리를 DataFusion 논리 계획으로 만든 뒤 Wren 분석 규칙이 다시 쓴다(7장). <code>customer_name</code>은 <code>customer.name</code>이므로 관계 <code>orders_customer</code>의 조건으로 customers를 <b>RIGHT OUTER JOIN</b>하고, orders의 원천은 <code>ref_sql</code>로 바뀐다. 필요한 컬럼(<code>amount, customer_id</code> / <code>id, name</code>)만 각 <code>__source</code>에서 꺼낸다.</p>`,
+    ref: "SessionContext.transform_sql → transform_sql_with_ctx",
+    code: `SELECT orders.customer_name, orders.amount FROM (
+  SELECT __relation__1.amount AS amount,
+         __relation__1."name" AS ⟦customer_name⟧
+  FROM (
+    SELECT customers."id", customers."name",
+           orders.amount, orders.customer_id
+    FROM ( … SELECT __source."id", __source."name"
+             FROM ⟦"public".customers⟧ AS __source … ) AS customers
+    ⟦RIGHT OUTER JOIN⟧ (
+      SELECT __source.amount, __source.customer_id
+      FROM (⟦SELECT id, customer_id, amount FROM public.raw_orders⟧) AS __source
+    ) AS orders
+    ⟦ON customers."id" = orders.customer_id⟧
+  ) AS __relation__1
+) AS orders` },
+  { short: "CTE 주입", c: "ctx", who: ["ctx", "Python · CTERewriter"], title: "5. 이름-그림자 CTE로 주입",
+    note: `<ul><li>wren-core 출력의 바깥 별칭 <code>orders</code>를 <code>wren_src_orders</code>로 rename — BigQuery가 <code>"orders".col</code>을 CTE 자기참조로 오인하는 문제 회피 (<code>_</code>로 시작하지 않는 이유는 Oracle ORA-00911)</li><li>투영 컬럼을 사용자가 쓴 따옴표 스타일로 재별칭 → 대소문자 접는 방언에서도 바인딩 유지</li><li><code>WITH orders AS (…)</code>로 붙이고 사용자 CTE 이름과 충돌하면 회피. <b>사용자 SQL 본문은 그대로</b></li></ul>`,
+    ref: "cte_rewriter.py:_build_model_ctes · _inject_ctes",
+    code: `⟦WITH orders AS (⟧
+  SELECT "wren_src_orders".customer_name AS customer_name,
+         "wren_src_orders".amount        AS amount
+  FROM ( …4단계의 전개 결과… ) AS ⟦"wren_src_orders"⟧
+⟦)⟧
+SELECT customer_name, SUM(amount) AS revenue   -- ← 원문 그대로
+FROM orders
+GROUP BY 1 ORDER BY 2 DESC LIMIT 5` },
+  { short: "2차 정책·방언", c: "pol", who: ["pol", "Python · sqlglot"], title: "6. 2차 정책 검사 + 대상 방언 렌더",
+    note: `<p>계획 과정에서 뷰 <code>statement</code>와 모델 <code>ref_sql</code>이 인라인되므로, 입력엔 없던 쓰기문이 <b>결과에</b> 끼어들 수 있다. 그래서 <code>validate_planned_sql</code>로 한 번 더 검사한다. 마지막으로 sqlglot이 postgres 방언으로 렌더(Oracle·Snowflake처럼 대문자로 접는 방언은 <code>identify=True</code>로 전부 따옴표 처리해 결과 컬럼명 대소문자 보존).</p>`,
+    ref: "engine.py:283 validate_planned_sql · cte_rewriter._render",
+    code: `-- 최종 dry-plan 출력 (한 줄로 출력되는 것을 정리)
+WITH orders AS (SELECT "wren_src_orders".customer_name AS customer_name,
+  "wren_src_orders".amount AS amount FROM (SELECT __relation__1.amount
+  AS amount, __relation__1."name" AS customer_name FROM (SELECT
+  customers."id" AS "id", customers."name" AS "name", orders.amount AS
+  amount, orders.customer_id AS customer_id FROM (…) AS customers
+  RIGHT OUTER JOIN (…FROM (SELECT id, customer_id, amount FROM
+  public.raw_orders) AS __source) AS orders ON customers."id" =
+  orders.customer_id) AS __relation__1) AS "wren_src_orders")
+SELECT customer_name, SUM(amount) AS revenue FROM orders
+GROUP BY 1 ORDER BY 2 DESC LIMIT 5` },
+  { short: "실행", c: "data", who: ["data", "Connector"], title: "7. 실행 (query) 또는 검증 (dry-run)",
+    note: `<p><code>get_connector(data_source)</code>가 네이티브 드라이버 커넥터를 고른다(psycopg, BigQuery client, Snowflake connector… ibis 의존 없음). <code>query(sql, limit)</code>는 <b>PyArrow Table</b>을 돌려주고, <code>dry_run(sql)</code>은 행 없이 DB에서 검증만 한다. 실행 에러는 <code>phase=SQL_EXECUTION</code>과 함께 <b>실제 실행된 방언 SQL</b>을 메타데이터에 담아 반환 → 에이전트가 MDL 레이어 문제인지 DB 레이어 문제인지 가른다.</p>`,
+    ref: "engine.py:query · connector/base.py ConnectorABC",
+    code: `connector = get_connector(DataSource.postgres, connection_info)
+table: pa.Table = connector.query(dialect_sql, limit)
+
+┌──────────────────┬──────────┐
+│ customer_name    │ revenue  │
+├──────────────────┼──────────┤
+│ …                │ …        │
+└──────────────────┴──────────┘
+
+-- 실패 시: WrenError(GENERIC_USER_ERROR, phase=SQL_EXECUTION,
+--          metadata={dialectSql: …})` }
+];
+let cur = 0, timer = null;
+const rail = $("#rail");
+rail.innerHTML = STEPS.map((s, i) => `<button style="--c:${C[s.c]}" data-i="${i}"><span class="i">STEP ${i}</span>${s.short}</button>`).join("");
+function go(i) {
+  cur = Math.max(0, Math.min(STEPS.length - 1, i));
+  const s = STEPS[cur];
+  [...rail.children].forEach((b, j) => { b.toggleAttribute("aria-current", j === cur); if (j === cur) b.setAttribute("aria-current", "step"); b.classList.toggle("done", j < cur); });
+  $("#st-title").textContent = s.title;
+  $("#st-who").innerHTML = `<span class="tag t-${s.who[0]}">${s.who[1]}</span>`;
+  $("#st-note").innerHTML = s.note;
+  $("#st-ref").textContent = s.ref;
+  $("#st-code").innerHTML = hlSQL(s.code);
+  $("#st-prog").style.width = ((cur + 1) / STEPS.length * 100) + "%";
+}
+rail.addEventListener("click", e => { const b = e.target.closest("button"); if (b) { stop(); go(+b.dataset.i); } });
+$("#st-prev").addEventListener("click", () => { stop(); go(cur - 1); });
+$("#st-next").addEventListener("click", () => { stop(); go(cur + 1); });
+$("#stepper").addEventListener("keydown", e => { if (e.key === "ArrowRight") { stop(); go(cur + 1); } if (e.key === "ArrowLeft") { stop(); go(cur - 1); } });
+function stop() { if (timer) { clearInterval(timer); timer = null; $("#st-play").textContent = "▶ 자동 재생"; } }
+$("#st-play").addEventListener("click", () => {
+  if (timer) return stop();
+  if (cur === STEPS.length - 1) go(0);
+  $("#st-play").textContent = "❚❚ 정지";
+  timer = setInterval(() => { if (cur >= STEPS.length - 1) stop(); else go(cur + 1); }, 3200);
+});
+go(0);
+
+/* ---------- 8. learning loop ---------- */
+const LOOP = [
+  { k: "fetch", t: "① fetch", cmd: "wren memory fetch -q \"…\"", c: "ctx",
+    d: "질문과 관련된 모델·컬럼·관계·규칙을 가져온다. 스키마가 30,000자 이하면 전문을, 크면 벡터 top-k를 돌려준다. 첫 질의라면 <code>wren context instructions</code>도 읽어 <b>기본값을 덮어쓰는 규칙</b>으로 취급한다.", out: "strategy=full | search" },
+  { k: "recall", t: "② recall", cmd: "wren memory recall -q \"…\" --limit 3", c: "ctx",
+    d: "과거에 확인된 유사 NL→SQL 쌍을 few-shot 예시로 가져온다. LanceDB면 의미 검색, 아니면 grep 토큰 매칭.", out: "knowledge/sql/*.md 상위 3개" },
+  { k: "write", t: "③ write SQL", cmd: "(에이전트 LLM)", c: "agent",
+    d: "<b>모델 이름</b>으로, 방언 중립 SQL을 쓴다. 다중 메트릭·전월 대비·세그먼트 비교처럼 복잡하면 하위 질문으로 분해해 각각 recall→실행 후 합친다(판단은 에이전트 몫).", out: "SELECT … FROM orders …" },
+  { k: "plan", t: "④ dry-plan", cmd: "wren dry-plan --sql '…'", c: "eng",
+    d: "DB 없이 전개된 SQL을 확인한다. 올바른 모델·컬럼·조인인지, CTE가 맞게 펼쳐졌는지 눈으로 검증. 단순 질의는 건너뛰고 바로 실행해도 된다고 Skill은 말한다.", out: "WITH orders AS (…) SELECT …" },
+  { k: "query", t: "⑤ query", cmd: "wren --sql '…'", c: "data",
+    d: "커넥터로 실행해 결과를 받는다. 실패하면 ⑥ repair로.", out: "Arrow table" },
+  { k: "store", t: "⑦ store", cmd: "wren memory store --nl \"…\" --sql \"…\"", c: "agent",
+    d: "성공했고 사용자가 부정하지 않았다면 <b>기본적으로 저장</b>. 실패·오답·탐색용 <code>SELECT * … LIMIT</code>·NL 없는 raw SQL은 저장하지 않는다. 결과는 <code>knowledge/sql/&lt;slug&gt;.md</code> 파일 + 인덱스.", out: "다음 recall의 재료" }
+];
+const REPAIR = { t: "⑥ repair", c: "pol",
+  d: "<b>Layer 1</b>: 실패 SQL을 dry-plan. 실패하면 <b>MDL/시맨틱 레이어</b>(틀린 모델·컬럼명, 모호한 컬럼, 미정의 관계) → <code>memory fetch --model X --threshold 0</code>으로 정답 이름 확인. dry-plan은 성공했는데 실행이 실패하면 <b>DB 레이어</b>(타입, 방언 함수, 권한, 타임아웃) → <code>dry-run</code>과 전개 SQL을 대조. 원칙: <b>한 번에 하나씩</b> 고치고 다시 dry-plan." };
+function drawLoop() {
+  const W = 460, H = 440, cx = 230, cy = 215, R = 160, n = LOOP.length;
+  const pts = LOOP.map((_, i) => { const a = -Math.PI / 2 + i * 2 * Math.PI / n; return [cx + R * Math.cos(a), cy + R * Math.sin(a)]; });
+  const css = getComputedStyle(root), v = k => css.getPropertyValue(k).trim();
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Wren 질의·학습 루프"><defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="${v("--muted")}"/></marker><marker id="ahr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="${v("--pol")}"/></marker></defs>`;
+  for (let i = 0; i < n; i++) {
+    const [x1, y1] = pts[i], [x2, y2] = pts[(i + 1) % n];
+    const a1 = Math.atan2(y2 - y1, x2 - x1);
+    const sx = x1 + 40 * Math.cos(a1), sy = y1 + 40 * Math.sin(a1), ex = x2 - 44 * Math.cos(a1), ey = y2 - 44 * Math.sin(a1);
+    const mx = (sx + ex) / 2 + (cx - (sx + ex) / 2) * -0.12, my = (sy + ey) / 2 + (cy - (sy + ey) / 2) * -0.12;
+    const last = i === n - 1;
+    s += `<path d="M${sx},${sy} Q${mx},${my} ${ex},${ey}" fill="none" stroke="${v("--axis")}" stroke-width="2" ${last ? 'stroke-dasharray="5 5"' : ""} marker-end="url(#ah)"/>`;
+  }
+  // repair branch: query(4) -> center -> write(2)
+  const [qx, qy] = pts[4], [wx, wy] = pts[2];
+  s += `<path d="M${qx - 30},${qy - 25} Q${cx - 10},${cy + 10} ${wx - 38},${wy + 6}" fill="none" stroke="${v("--pol")}" stroke-width="2" stroke-dasharray="4 4" marker-end="url(#ahr)"/>`;
+  s += `<g class="node" tabindex="0" data-k="repair"><circle cx="${cx - 18}" cy="${cy + 52}" r="26" fill="${v("--pol-bg")}" stroke="${v("--pol")}" stroke-width="2"/><text x="${cx - 18}" y="${cy + 56}" text-anchor="middle" font-size="11.5" font-weight="700" fill="${v("--ink")}">repair</text></g>`;
+  s += `<text x="${cx}" y="${cy - 18}" text-anchor="middle" font-size="12.5" fill="${v("--ink2")}">knowledge/ 가 쌓일수록</text><text x="${cx}" y="${cy}" text-anchor="middle" font-size="12.5" fill="${v("--ink2")}">다음 질문이 쉬워진다</text>`;
+  LOOP.forEach((p, i) => {
+    const [x, y] = pts[i];
+    s += `<g class="node" tabindex="0" data-k="${p.k}"><circle cx="${x}" cy="${y}" r="38" fill="${v("--" + p.c + "-bg") || v("--surface")}" stroke="${v("--" + p.c)}" stroke-width="2"/><text x="${x}" y="${y + 4}" text-anchor="middle" font-size="12.5" font-weight="700" fill="${v("--ink")}">${p.t}</text></g>`;
+  });
+  s += `</svg>`;
+  $("#loop").innerHTML = s;
+  $("#loop").querySelectorAll(".node").forEach(g => {
+    const f = () => showLoop(g.dataset.k);
+    g.addEventListener("click", f); g.addEventListener("focus", f); g.addEventListener("mouseenter", f);
+  });
+}
+const ctxBg = { agent: "--agent-bg", ctx: "--ctx-bg", eng: "--eng-bg", data: "--data-bg", pol: "--pol-bg" };
+function showLoop(k) {
+  const p = k === "repair" ? REPAIR : LOOP.find(x => x.k === k);
+  $("#loop-detail").innerHTML = `<h4><span class="tag t-${p.c}">${p.t}</span></h4>${p.cmd ? `<pre style="margin:6px 0"><code>${esc(p.cmd)}</code></pre>` : ""}<p class="small">${p.d}</p>${p.out ? `<p class="small muted">→ ${esc(p.out)}</p>` : ""}`;
+  $("#loop").querySelectorAll(".node circle").forEach(c => c.setAttribute("stroke-width", c.parentNode.dataset.k === k ? "4" : "2"));
+}
+drawLoop(); showLoop("fetch");
+
+/* ---------- 10. gates ---------- */
+const GATES = [
+  ["1", "pol", "Read-only (항상 켜짐)", "SELECT 외 루트, 데이터 변경 CTE, SELECT INTO 거부", "pre-plan · policy.validate_read_only_ast", `wren dry-plan --sql 'DELETE FROM orders'
+Error: [BLOCKED_STATEMENT] 'DELETE' is not a read-only query.
+Only read-only SELECT statements are accepted. phase=SQL_POLICY_CHECK`],
+  ["2", "pol", "Strict mode (opt-in)", "MDL에 없는 테이블, 파일/DB 리더 TVF(read_csv, dblink…) 차단. generate_series 같은 생성기는 allowlist로만", "pre-plan · ~/.wren/config.json", `wren dry-plan --sql 'SELECT * FROM public.raw_orders'
+Error: [MODEL_NOT_FOUND] Table 'raw_orders' is not defined in the MDL
+manifest. In strict mode, all table references must correspond to MDL
+models. phase=SQL_POLICY_CHECK`],
+  ["3", "pol", "Denied functions", "운영자가 지정한 함수 블랙리스트 (대소문자 무시)", "pre-plan · config.denied_functions", `wren dry-plan --sql 'SELECT pg_sleep(1), id FROM orders'
+Error: [BLOCKED_FUNCTION] Function 'pg_sleep' is not allowed.
+This function is on the denied list. phase=SQL_POLICY_CHECK`],
+  ["4", "eng", "MDL 계획 (wren-core)", "모델에 없는 (한정된) 컬럼·미등록 테이블은 계획 실패 + 유효 필드 목록 제시. CLAC로 숨긴 컬럼은 존재하지 않는 것처럼 취급, RLAC 필터 주입", "plan · DataFusion 분석 규칙", `wren dry-plan --sql 'SELECT o.total_price FROM orders o'
+Error: [INVALID_SQL] Schema error: No field named orders.total_price.
+Did you mean 'orders.customer_name'? Valid fields are orders.id,
+orders.customer_id, orders.amount, orders.customer_name.
+phase=SQL_PLANNING`],
+  ["5", "pol", "계획 후 재검사", "뷰 statement·ref_sql 인라인으로 생길 수 있는 쓰기문을 결과 SQL에서 다시 차단", "post-plan · validate_planned_sql", `# 입력은 SELECT였어도, 인라인된 정의가
+# 변경문을 품고 있으면 여기서 거부`],
+  ["6", "ctx", "Declared defaults (governed 호스트)", "선언된 기본 규칙이 SQL에 적용됐는지 AST로 증명. 누락이면 실행하지 않고 rule id + 재작성 hint 반환", "governed-stdio · serve agent", `{"error": "declared_default_missing",
+ "code":  "…",
+ "rules": ["exclude-test-accounts"],
+ "hint":  "This SQL was NOT executed: it does
+           not apply a default rule the project
+           declares for the models it reads (…).
+           Rewrite it so each rule applies,
+           within the same permissions."}`],
+  ["7", "data", "실행 제한", "read_only 모드: 재귀 CTE 금지, 스키마/카탈로그 한정 테이블 금지(모델 우회 방지), strict 강제. governed: limit 1..10,000, 워커 100행×20열", "execution · engine.query(read_only=True)", `# 한정 이름은 모델이나 CTE로 해석되지 않고
+# 물리 테이블로 직행하므로 governed 경로에서 거부
+Error: [MODEL_NOT_FOUND] Query only unqualified bound models.`]
+];
+$("#gates").innerHTML = `<p class="viz-title">SQL이 데이터에 닿기 전 통과하는 게이트</p><p class="viz-sub">색: <span class="t-pol">정책</span> · <span class="t-eng">엔진</span> · <span class="t-ctx">컨텍스트 규칙</span> · <span class="t-data">실행</span> — 에러 문구는 실제 실행 출력 (6번은 소스의 HINTS 문구, 7번은 소스의 에러 문구)</p>` +
+  GATES.map(([n, c, t, d, w, ex]) => `<div class="gate" style="--c:${C[c]}"><div class="g">${n}</div><div><b>${t}</b><div class="d">${d}</div><div class="when">${w}</div></div><pre><code>${esc(ex)}</code></pre></div>`).join("");
+
+/* ---------- mermaid ---------- */
+let mermaid = null;
+const DARK_MAP = { "#fef3c7": "#3b2a0a", "#d97706": "#f59e0b", "#e0e7ff": "#1e1b4b", "#4f46e5": "#818cf8", "#ccfbf1": "#0b3b36", "#0d9488": "#2dd4bf", "#e2e8f0": "#1f2937", "#64748b": "#94a3b8", "#ffe4e6": "#3f0d16", "#e11d48": "#fb7185", "#111111": "#f1f1ee" };
+let renderSeq = 0;
+async function renderMermaid() {
+  try {
+    if (!mermaid) mermaid = (await import("https://esm.sh/mermaid@11")).default;
+  } catch (e) {
+    document.querySelectorAll(".mermaid-box").forEach(b => b.innerHTML = `<pre style="text-align:left"><code>${esc($("#" + b.dataset.mmd).textContent.trim())}</code></pre>`);
+    return;
+  }
+  const css = getComputedStyle(root), v = k => css.getPropertyValue(k).trim();
+  const dark = isDark();
+  mermaid.initialize({
+    startOnLoad: false, securityLevel: "loose", theme: "base",
+    fontFamily: v("--sans"),
+    themeVariables: {
+      fontFamily: v("--sans"), fontSize: "14px", darkMode: dark,
+      background: v("--surface"), primaryColor: v("--surface"), primaryTextColor: v("--ink"), primaryBorderColor: v("--axis"),
+      lineColor: v("--ink2"), secondaryColor: v("--surface2"), tertiaryColor: v("--surface2"), textColor: v("--ink"),
+      clusterBkg: v("--surface2"), clusterBorder: v("--grid"), edgeLabelBackground: v("--surface"), titleColor: v("--ink"),
+      noteBkgColor: v("--surface2"), noteTextColor: v("--ink"), noteBorderColor: v("--grid"),
+      actorBkg: v("--surface"), actorBorder: v("--axis"), actorTextColor: v("--ink"), actorLineColor: v("--axis"),
+      signalColor: v("--ink2"), signalTextColor: v("--ink"), sequenceNumberColor: v("--surface"),
+      labelBoxBkgColor: v("--surface2"), labelBoxBorderColor: v("--grid"), labelTextColor: v("--ink")
+    },
+    flowchart: { curve: "basis", htmlLabels: true, padding: 12 },
+    sequence: { mirrorActors: false, actorMargin: 40 }
+  });
+  const seq = ++renderSeq;
+  for (const box of document.querySelectorAll(".mermaid-box")) {
+    let src = $("#" + box.dataset.mmd).textContent.trim();
+    if (dark) src = src.replace(/#[0-9a-f]{6}/gi, h => DARK_MAP[h.toLowerCase()] || h);
+    try {
+      const { svg } = await mermaid.render(`mmd-${box.dataset.mmd}-${seq}`, src);
+      if (seq !== renderSeq) return;
+      box.innerHTML = svg;
+    } catch (e) {
+      box.innerHTML = `<pre style="text-align:left"><code>${esc(src)}</code></pre>`;
+    }
+  }
+  drawLoop();
+}
+renderMermaid();
+</script>
+</body>
+</html>
