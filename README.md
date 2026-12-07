@@ -92,6 +92,7 @@ RAG·임베딩·MCP·텍스트→SQL 등 AI 인프라 레이어.
 | System One 모델 (Jev) | [개요](ai-infrastructure/system-one-models/README.md) · **[오픈소스 한눈에 비교](ai-infrastructure/system-one-models/open-source-comparison.md)** · [Jev 심층](ai-infrastructure/system-one-models/typesafe-jev.md) · [오픈 구현체](ai-infrastructure/system-one-models/open-implementations.md) · [활용·검증](ai-infrastructure/system-one-models/use-cases.md) | TypeSafe Jev와 오픈 구현체 20여 종을 독립 벤치마크(JevBench) 같은 잣대로 비교 — 점수표·지능·보정 지도·구조·기능 매트릭스, RLCD·캘리브레이션 검증 |
 | RAG-Anything | [분석](ai-infrastructure/rag-anything/analysis.md) | 멀티모달 RAG |
 | RAGFlow | [분석](ai-infrastructure/ragflow/analysis.md) · [인프라·셋업](ai-infrastructure/ragflow/infrastructure-setup.md) · [LightRAG 비교](ai-infrastructure/ragflow/lightrag-comparison.md) | 심층 문서 이해 기반 RAG·에이전트 엔진 (InfiniFlow) |
+| Vanna 2.0 | [핵심 메커니즘 인터랙티브 보고서(HTML)](ai-infrastructure/vanna/vanna-2-mechanisms.html) | Text-to-SQL 라이브러리 → user-aware 에이전트 프레임워크로 재작성(2026-03 아카이브). 0.x RAG 파이프라인 → tool-calling 루프 전환, User 전 계층 전파·그룹 교집합 권한, result_for_llm/ui_component 이중 출력, "성공한 도구 호출" Agent Memory, UI 컴포넌트 스트리밍. 요청 스트림·권한·메모리 검색 시뮬레이터, 코드 레벨 주의점(DML 커밋·RLS 훅만 존재·메모리 공용) |
 | WebMCP | [분석](ai-infrastructure/webmcp/webmcp-analysis.md) | W3C 웹 표준 기반 AI 도구 노출 |
 | Wren AI | [분석](ai-infrastructure/wren-ai/analysis.md) | Wren AI 텍스트→SQL |
 
