@@ -1,0 +1,1259 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="conductor-theme" content="none">
+<title>Vanna 2.0 — 핵심 아이디어와 동작 메커니즘 (코드 레벨)</title>
+<style>
+  :root{
+    color-scheme: light;
+    --page:#f9f9f7; --surface:#fcfcfb; --surface2:#f3f2ee; --surface3:#ebeae5;
+    --ink:#0b0b0b; --ink2:#52514e; --muted:#898781;
+    --grid:#e1e0d9; --axis:#c3c2b7; --ring:rgba(11,11,11,.10);
+    --accent:#2a78d6; --accent-soft:color-mix(in oklab,#2a78d6 12%,transparent);
+    --c-llm:#7c4dd8; --c-llm-soft:color-mix(in oklab,#7c4dd8 12%,transparent);
+    --c-ui:#0e9384; --c-ui-soft:color-mix(in oklab,#0e9384 12%,transparent);
+    --c-step:#898781; --c-step-soft:color-mix(in oklab,#898781 14%,transparent);
+    --good:#0ca30c; --warning:#d99100; --serious:#ec835a; --critical:#d03b3b;
+    --code:#f3f2ee;
+    --sans:system-ui,-apple-system,"Segoe UI","Apple SD Gothic Neo","Pretendard",sans-serif;
+    --mono:ui-monospace,"SFMono-Regular","JetBrains Mono",Menlo,Consolas,monospace;
+    --radius:12px; --maxw:1240px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:where(:not([data-theme="light"])){
+      color-scheme: dark;
+      --page:#0d0d0d; --surface:#1a1a19; --surface2:#222220; --surface3:#2c2c2a;
+      --ink:#f0efec; --ink2:#c3c2b7; --muted:#898781;
+      --grid:#2c2c2a; --axis:#383835; --ring:rgba(255,255,255,.10);
+      --accent:#3987e5; --accent-soft:color-mix(in oklab,#3987e5 18%,transparent);
+      --c-llm:#a585f0; --c-llm-soft:color-mix(in oklab,#a585f0 18%,transparent);
+      --c-ui:#2fc2b0; --c-ui-soft:color-mix(in oklab,#2fc2b0 16%,transparent);
+      --code:#222220;
+    }
+  }
+  :root[data-theme="dark"]{
+    color-scheme: dark;
+    --page:#0d0d0d; --surface:#1a1a19; --surface2:#222220; --surface3:#2c2c2a;
+    --ink:#f0efec; --ink2:#c3c2b7; --muted:#898781;
+    --grid:#2c2c2a; --axis:#383835; --ring:rgba(255,255,255,.10);
+    --accent:#3987e5; --accent-soft:color-mix(in oklab,#3987e5 18%,transparent);
+    --c-llm:#a585f0; --c-llm-soft:color-mix(in oklab,#a585f0 18%,transparent);
+    --c-ui:#2fc2b0; --c-ui-soft:color-mix(in oklab,#2fc2b0 16%,transparent);
+    --code:#222220;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--page);color:var(--ink);font-family:var(--sans);line-height:1.7;font-size:15.5px;-webkit-font-smoothing:antialiased}
+  a{color:var(--accent);text-decoration:none} a:hover{text-decoration:underline}
+  code{font-family:var(--mono);font-size:.86em;background:var(--code);padding:.1em .38em;border-radius:5px;border:1px solid var(--ring)}
+  pre{font-family:var(--mono);font-size:12.5px;line-height:1.55;background:var(--code);border:1px solid var(--ring);border-radius:10px;padding:14px 16px;overflow:auto;margin:10px 0}
+  pre code{background:none;border:0;padding:0}
+  .wrap{display:grid;grid-template-columns:236px minmax(0,1fr);max-width:var(--maxw);margin:0 auto}
+  nav.toc{position:sticky;top:0;align-self:start;height:100vh;overflow-y:auto;padding:24px 14px 60px;border-right:1px solid var(--grid)}
+  nav.toc .brand{font-weight:700;font-size:14px;margin:0 8px 14px}
+  nav.toc .brand small{display:block;color:var(--muted);font-weight:500;font-size:11.5px}
+  nav.toc a{display:block;color:var(--ink2);font-size:13px;padding:5px 10px;border-radius:7px;border-left:2px solid transparent}
+  nav.toc a:hover{background:var(--surface2);text-decoration:none;color:var(--ink)}
+  nav.toc a.active{background:var(--surface2);color:var(--ink);border-left-color:var(--accent)}
+  nav.toc .theme{margin:18px 8px 0;display:flex;gap:6px}
+  nav.toc .theme button{flex:1;font:inherit;font-size:12px;padding:5px 0;border-radius:7px;border:1px solid var(--grid);background:var(--surface);color:var(--ink2);cursor:pointer}
+  nav.toc .theme button[aria-pressed="true"]{border-color:var(--accent);color:var(--ink)}
+  main{padding:0 40px 140px;min-width:0}
+  header.hero{padding:52px 0 30px;border-bottom:1px solid var(--grid)}
+  .eyebrow{font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.06em}
+  h1{font-size:34px;line-height:1.25;letter-spacing:-.015em;margin:10px 0 12px}
+  .lede{color:var(--ink2);font-size:16.5px;max-width:880px;margin:0}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:18px}
+  .chip{font-size:12.5px;padding:3px 10px;border-radius:99px;border:1px solid var(--grid);background:var(--surface);color:var(--ink2)}
+  section{padding:38px 0 8px;border-bottom:1px solid var(--grid)}
+  section:last-of-type{border-bottom:0}
+  h2{font-size:24px;letter-spacing:-.01em;margin:0 0 6px}
+  h2 .num{color:var(--muted);font-weight:500;margin-right:8px}
+  h3{font-size:18px;margin:28px 0 8px}
+  h4{font-size:15px;margin:16px 0 6px}
+  .sub-lede{color:var(--ink2);margin:0 0 18px;max-width:900px}
+  p{margin:10px 0}
+  ul,ol{margin:8px 0;padding-left:20px} li{margin:3px 0}
+  .card{background:var(--surface);border:1px solid var(--ring);border-radius:var(--radius);padding:16px 18px}
+  .card h4{margin:0 0 6px}
+  .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+  .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:24px 0 4px}
+  .kpi{background:var(--surface);border:1px solid var(--ring);border-radius:var(--radius);padding:14px 16px}
+  .kpi .label{font-size:12.5px;color:var(--ink2)}
+  .kpi .value{font-size:26px;font-weight:650;line-height:1.2;margin-top:4px;font-variant-numeric:tabular-nums}
+  .kpi .note{font-size:12px;color:var(--muted);margin-top:2px}
+  .kpi.warn .value{color:var(--critical)}
+  table{border-collapse:collapse;width:100%;font-size:13.5px}
+  .tbl{overflow-x:auto;background:var(--surface);border:1px solid var(--ring);border-radius:var(--radius)}
+  th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--grid);vertical-align:top}
+  th{font-weight:600;color:var(--ink2);font-size:12.5px;background:var(--surface2)}
+  tr:last-child td{border-bottom:0}
+  .callout{border-left:3px solid var(--accent);background:var(--accent-soft);padding:12px 16px;border-radius:0 10px 10px 0;margin:16px 0;color:var(--ink)}
+  .callout.warn{border-left-color:var(--serious);background:color-mix(in oklab,var(--serious) 12%,transparent)}
+  .callout b{font-weight:650}
+  .muted{color:var(--muted)} .small{font-size:12.5px}
+  .status{display:inline-flex;align-items:center;gap:5px;font-size:12.5px;white-space:nowrap}
+  .status i{width:8px;height:8px;border-radius:50%;display:inline-block}
+  .status.good i{background:var(--good)} .status.warning i{background:var(--warning)} .status.serious i{background:var(--serious)} .status.critical i{background:var(--critical)}
+  .mermaid{background:var(--surface);border:1px solid var(--ring);border-radius:var(--radius);padding:14px;overflow-x:auto;text-align:center;margin:12px 0}
+  .mermaid svg{max-width:100%;height:auto}
+  pre.mermaid-src{white-space:pre;color:var(--muted)}
+  figcaption{font-size:12.5px;color:var(--muted);margin-top:-4px}
+  .seg{display:inline-flex;border:1px solid var(--grid);border-radius:8px;overflow:hidden}
+  .seg button{font:inherit;font-size:12.5px;border:0;background:var(--surface);color:var(--ink2);padding:5px 12px;cursor:pointer;border-right:1px solid var(--grid)}
+  .seg button:last-child{border-right:0}
+  .seg button[aria-pressed="true"]{background:var(--surface3);color:var(--ink);font-weight:600}
+  .btn{font:inherit;font-size:12.5px;border:1px solid var(--grid);background:var(--surface);color:var(--ink);padding:5px 12px;border-radius:8px;cursor:pointer}
+  .btn:hover{border-color:var(--axis)} .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .btn:disabled{opacity:.45;cursor:default}
+
+  /* idea cards */
+  .ideas{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:22px 0 6px}
+  .idea{background:var(--surface);border:1px solid var(--ring);border-radius:var(--radius);padding:14px 14px 12px;position:relative}
+  .idea .n{font-size:12px;font-weight:700;color:var(--accent)}
+  .idea .t{font-weight:650;font-size:14.5px;line-height:1.35;margin:4px 0 6px}
+  .idea .d{font-size:12.8px;color:var(--ink2);line-height:1.55}
+  .idea .ref{font-size:11.5px;color:var(--muted);margin-top:8px;font-family:var(--mono)}
+
+  /* shift mapping */
+  .map{display:grid;grid-template-columns:1fr 34px 1fr;gap:8px 6px;align-items:stretch;font-size:13.5px}
+  .map .l,.map .r{background:var(--surface);border:1px solid var(--ring);border-radius:10px;padding:9px 12px}
+  .map .l b,.map .r b{display:block;font-size:12px;color:var(--muted);font-weight:600}
+  .map .arrow{display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:18px}
+  .map .hd{font-size:12.5px;font-weight:700;color:var(--ink2);padding:0 4px}
+
+  /* simulator */
+  .sim{background:var(--surface);border:1px solid var(--ring);border-radius:var(--radius);padding:14px}
+  .sim-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:12px}
+  .sim-bar .left,.sim-bar .right{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .sim-q{font-size:13px;color:var(--ink2)} .sim-q b{color:var(--ink)}
+  .sim-body{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:14px}
+  .evlist{max-height:620px;overflow-y:auto;border:1px solid var(--grid);border-radius:10px;background:var(--page)}
+  .ev{display:grid;grid-template-columns:28px 46px minmax(0,1fr);gap:8px;align-items:start;padding:7px 10px;border-bottom:1px solid var(--grid);font-size:12.8px;cursor:pointer;line-height:1.45}
+  .ev:last-child{border-bottom:0}
+  .ev:hover{background:var(--surface2)}
+  .ev .i{color:var(--muted);font-variant-numeric:tabular-nums;font-size:11.5px;padding-top:2px}
+  .ev .k{font-size:10.5px;font-weight:700;letter-spacing:.04em;border-radius:5px;padding:1px 0;text-align:center;margin-top:1px}
+  .ev .k.step{background:var(--c-step-soft);color:var(--ink2)}
+  .ev .k.llm{background:var(--c-llm-soft);color:var(--c-llm)}
+  .ev .k.ui{background:var(--c-ui-soft);color:var(--c-ui)}
+  .ev .x{min-width:0}
+  .ev .x .ty{font-family:var(--mono);font-size:11px;color:var(--muted)}
+  .ev .lock{display:inline-block;font-size:10.5px;padding:0 6px;border-radius:99px;border:1px solid var(--grid);color:var(--muted);margin-left:4px;white-space:nowrap}
+  .ev.future{opacity:.42}
+  .ev.cur{background:var(--accent-soft);box-shadow:inset 3px 0 0 var(--accent)}
+  .ev.blocked .x>span.tt{text-decoration:line-through;color:var(--muted)}
+  .ev.blocked .k{opacity:.5}
+  .evdetail{margin-top:10px;border:1px solid var(--grid);border-radius:10px;padding:10px 12px;background:var(--page);font-size:13px;min-height:120px}
+  .evdetail .h{font-weight:650}
+  .evdetail pre{font-size:11.5px;max-height:220px;margin:8px 0 0}
+  .evdetail .code{font-family:var(--mono);font-size:11.5px;color:var(--muted)}
+  .counter{display:flex;gap:16px;font-size:12.5px;color:var(--ink2);margin-top:8px;flex-wrap:wrap}
+  .counter b{color:var(--ink);font-variant-numeric:tabular-nums}
+
+  /* mock chat */
+  .mock{border:1px solid var(--grid);border-radius:12px;background:var(--page);display:flex;flex-direction:column;height:100%;min-height:560px;max-height:760px;overflow:hidden}
+  .mock .mh{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;border-bottom:1px solid var(--grid);font-size:12px;color:var(--muted);background:var(--surface)}
+  .mock .mh b{color:var(--ink);font-size:12.5px}
+  .mock .tasks{padding:6px 12px;border-bottom:1px dashed var(--grid);font-size:12px;background:var(--surface)}
+  .mock .tasks .tk{display:flex;gap:6px;align-items:center;color:var(--ink2)}
+  .mock .tasks .tk.done{color:var(--muted)}
+  .mock .msgs{flex:1;overflow-y:auto;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+  .bubble{align-self:flex-end;background:var(--accent);color:#fff;border-radius:12px 12px 2px 12px;padding:7px 11px;font-size:13px;max-width:80%}
+  .rc{border:1px solid var(--grid);border-radius:10px;background:var(--surface);padding:8px 10px;font-size:12.5px;position:relative}
+  .rc .tag{position:absolute;top:-8px;right:8px;font-family:var(--mono);font-size:10px;background:var(--page);border:1px solid var(--grid);border-radius:99px;padding:0 6px;color:var(--muted)}
+  .rc.flash{animation:flash .9s ease-out}
+  @keyframes flash{from{box-shadow:0 0 0 3px var(--c-ui-soft)}to{box-shadow:0 0 0 0 transparent}}
+  .rc .sc{display:flex;align-items:center;gap:7px;font-weight:600}
+  .rc .sc .dot{width:8px;height:8px;border-radius:50%}
+  .rc .args{font-family:var(--mono);font-size:11px;color:var(--ink2);margin-top:4px;white-space:pre-wrap;word-break:break-all}
+  .rc table{font-size:12px} .rc th,.rc td{padding:3px 8px}
+  .rc .ct{font-weight:600;margin-bottom:4px}
+  .mock .sbar{display:flex;align-items:center;gap:8px;padding:6px 12px;border-top:1px solid var(--grid);font-size:12px;background:var(--surface)}
+  .mock .sbar .dot{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+  .mock .sbar .dot.working{background:var(--warning);animation:pulse 1s infinite}
+  .mock .sbar .dot.success{background:var(--good)} .mock .sbar .dot.idle{background:var(--axis)} .mock .sbar .dot.error{background:var(--critical)}
+  @keyframes pulse{50%{opacity:.35}}
+  .mock .inp{margin:0 10px 10px;border:1px solid var(--grid);border-radius:10px;padding:7px 10px;font-size:12.5px;color:var(--muted);background:var(--surface)}
+
+  /* tool gates */
+  .gates{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin:14px 0 8px;position:relative}
+  .gate{background:var(--surface);border:1px solid var(--ring);border-radius:10px;padding:10px 10px 8px;font-size:12.5px;position:relative;display:flex;flex-direction:column}
+  .gate:not(:last-child)::after{content:"→";position:absolute;right:-9px;top:22px;color:var(--muted);font-size:13px;z-index:1}
+  .gate .gn{font-size:11px;font-weight:700;color:var(--accent)}
+  .gate .gt{font-weight:650;font-size:13.5px;margin:2px 0 4px;line-height:1.3}
+  .gate .gd{color:var(--ink2);font-size:11.8px;line-height:1.45;flex:1}
+  .gate .gd code{font-size:10.5px;word-break:break-all}
+  .gate .rej{word-break:break-all;margin-top:8px;padding:5px 7px;border-radius:7px;background:color-mix(in oklab,var(--critical) 11%,transparent);color:var(--critical);font-family:var(--mono);font-size:10.8px;line-height:1.4}
+  .gate .rej span{font-family:var(--sans);color:var(--ink2)}
+  .gate.in{background:var(--surface2)}
+  .gate.ok{background:color-mix(in oklab,var(--good) 10%,transparent);border-color:color-mix(in oklab,var(--good) 35%,transparent)}
+  .gate.ok .gn{color:var(--good)}
+  .gate-back{font-size:13px;border:1px dashed color-mix(in oklab,var(--critical) 45%,transparent);border-radius:10px;padding:8px 12px;color:var(--ink2);margin-bottom:14px}
+  /* split (dual output) */
+  .split{display:grid;grid-template-columns:minmax(0,1fr) 40px minmax(0,1.2fr);gap:10px;align-items:center}
+  .split .src{background:var(--surface);border:1px solid var(--ring);border-radius:12px;padding:14px}
+  .split .fork{display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--muted);font-size:22px;gap:80px}
+  .split .dst{display:grid;gap:10px}
+  .lane{border-radius:12px;padding:12px 14px;border:1px solid var(--ring)}
+  .lane.llm{background:var(--c-llm-soft)} .lane.ui{background:var(--c-ui-soft)}
+  .lane .lh{font-weight:650;font-size:13.5px;margin-bottom:4px}
+  .lane.llm .lh{color:var(--c-llm)} .lane.ui .lh{color:var(--c-ui)}
+  .lane pre{background:var(--surface);font-size:11.5px;margin:6px 0 0}
+
+  /* hook lane */
+  .hooks{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:10px 0}
+  .hk{font-size:12px;padding:5px 9px;border-radius:8px;border:1px solid var(--ring);background:var(--surface);font-family:var(--mono);line-height:1.3;position:relative}
+  .hk small{display:block;font-family:var(--sans);font-size:10.5px;color:var(--muted)}
+  .hk.core{background:var(--surface3);font-weight:650}
+  .hk.llm{border-color:color-mix(in oklab,var(--c-llm) 45%,transparent)}
+  .hk.tool{border-color:color-mix(in oklab,var(--c-ui) 45%,transparent)}
+  .hk.off{border-style:dashed;color:var(--muted)}
+  .hooks .ar{color:var(--axis)}
+
+  /* permission matrix */
+  .pm{display:grid;grid-template-columns:minmax(220px,1.6fr) repeat(3,minmax(90px,1fr));font-size:13px;border:1px solid var(--ring);border-radius:var(--radius);overflow:hidden;background:var(--surface)}
+  .pm > div{padding:7px 10px;border-bottom:1px solid var(--grid);display:flex;align-items:center}
+  .pm .h{background:var(--surface2);font-weight:600;font-size:12.5px;color:var(--ink2);justify-content:center;cursor:pointer}
+  .pm .h.first{justify-content:flex-start;cursor:default}
+  .pm .h.sel{background:var(--accent-soft);color:var(--ink)}
+  .pm .sec{grid-column:1/-1;background:var(--page);font-size:11.5px;font-weight:700;color:var(--muted);letter-spacing:.04em}
+  .pm .c{justify-content:center}
+  .pm .c.sel{background:color-mix(in oklab,var(--accent) 6%,transparent)}
+  .pm .yes{width:12px;height:12px;border-radius:50%;background:var(--good)}
+  .pm .no{width:12px;height:2px;background:var(--axis)}
+  .pm > div.rn{display:block;font-family:var(--mono);font-size:12px;line-height:1.5}
+  .pm .rn small{font-family:var(--sans);color:var(--muted);margin-left:6px;word-break:keep-all}  #msim-out{white-space:pre-wrap;word-break:break-all}
+  .pm-out{margin-top:10px}
+
+  /* memory sim */
+  .msim{background:var(--surface);border:1px solid var(--ring);border-radius:var(--radius);padding:14px}
+  .msim input[type=text]{font:inherit;font-size:14px;width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--grid);background:var(--page);color:var(--ink)}
+  .msim .presets{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 10px}
+  .msim .presets button{font:inherit;font-size:12px;padding:3px 9px;border-radius:99px;border:1px solid var(--grid);background:var(--page);color:var(--ink2);cursor:pointer}
+  .msim .ctrl{display:flex;gap:14px;align-items:center;font-size:12.5px;color:var(--ink2);flex-wrap:wrap;margin-bottom:10px}
+  .mrow{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1.4fr) 52px;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--grid);font-size:13px}
+  .mrow:last-child{border-bottom:0}
+  .mrow .q small{display:block;font-family:var(--mono);font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mbar{position:relative;height:18px;background:var(--surface2);border-radius:4px}
+  .mbar .fill{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--axis)}
+  .mbar .fill.hit{background:var(--accent)}
+  .mbar .jac{position:absolute;top:3px;bottom:3px;width:2px;background:var(--c-llm);opacity:.8}
+  .mbar .thr{position:absolute;top:-3px;bottom:-3px;width:0;border-left:2px dashed var(--critical)}
+  .mrow .sv{font-variant-numeric:tabular-nums;text-align:right;font-weight:600}
+  .mrow.miss .sv{color:var(--muted);font-weight:500}
+
+  .verdict{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  .verdict .card ul{font-size:13.8px}
+  @media (max-width:1080px){ .ideas{grid-template-columns:repeat(2,1fr)} .sim-body{grid-template-columns:1fr} }
+  @media (max-width:980px){
+    .wrap{grid-template-columns:1fr} nav.toc{display:none} main{padding:0 18px 100px}
+    .grid2,.grid3,.verdict,.split{grid-template-columns:1fr} .kpis{grid-template-columns:repeat(2,1fr)} .gates{grid-template-columns:repeat(2,1fr)} .gate::after{display:none}
+    .split .fork{display:none}
+  }
+  @media print{ nav.toc{display:none} .wrap{grid-template-columns:1fr} }
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav class="toc" aria-label="목차">
+  <div class="brand">Vanna 2.0 해부<small>v2.0.2 코드 기준 · 2026-12</small></div>
+  <a href="#tldr">요약</a>
+  <a href="#shift">0.x → 2.0: 무엇이 바뀌었나</a>
+  <a href="#arch">전체 아키텍처</a>
+  <a href="#lifecycle">요청 한 번의 일생 (시뮬레이터)</a>
+  <a href="#tools">도구 실행 게이트 · 이중 출력</a>
+  <a href="#perm">Identity · 권한 모델</a>
+  <a href="#memory">Agent Memory</a>
+  <a href="#ui">UI 컴포넌트 스트리밍</a>
+  <a href="#ext">확장 포인트</a>
+  <a href="#caveats">코드에서 본 주의점</a>
+  <a href="#compare">경쟁·비교</a>
+  <a href="#verdict">종합 평가</a>
+  <a href="#refs">참고</a>
+  <div class="theme" role="group" aria-label="테마">
+    <button data-theme-btn="auto" aria-pressed="true">자동</button>
+    <button data-theme-btn="light" aria-pressed="false">라이트</button>
+    <button data-theme-btn="dark" aria-pressed="false">다크</button>
+  </div>
+</nav>
+
+<main>
+<header class="hero" id="tldr">
+  <div class="eyebrow">AI INFRASTRUCTURE · TEXT-TO-SQL · AGENT FRAMEWORK</div>
+  <h1>Vanna 2.0 — "SQL 생성 라이브러리"에서 "사용자를 아는 에이전트 프레임워크"로</h1>
+  <p class="lede">Vanna 0.x는 <b>질문 → 벡터 검색(DDL·문서·예시 SQL) → 프롬프트 → SQL</b>로 고정된 RAG 파이프라인이었다. 2.0은 이 파이프라인을 해체해 <b>LLM의 tool-calling 루프 안으로</b> 넣고, 그 루프 전체에 <b>요청자(User)의 신원</b>을 흘려보내며, 결과를 텍스트가 아니라 <b>UI 컴포넌트 스트림</b>으로 내보낸다. 이 문서는 <code>vanna-ai/vanna</code> v2.0.2 소스를 직접 읽고 그 메커니즘을 시각화한 것이다.</p>
+  <div class="chips">
+    <span class="chip">Python · asyncio · Pydantic v2</span>
+    <span class="chip">FastAPI / Flask · SSE · WebSocket</span>
+    <span class="chip">Lit 3 웹 컴포넌트 + Plotly.js</span>
+    <span class="chip">MIT</span>
+    <span class="chip">분석 기준 커밋 365d061 (2026-02-02)</span>
+  </div>
+  <div class="kpis">
+    <div class="kpi"><div class="label">2.0.0 정식 출시</div><div class="value">2025-11-19</div><div class="note">rc1 11-15 · "Complete Rewrite for Agentic Models"</div></div>
+    <div class="kpi"><div class="label">마지막 릴리스</div><div class="value">v2.0.2</div><div class="note">2026-02-02 (ChromaDB 수정 등)</div></div>
+    <div class="kpi warn"><div class="label">GitHub 저장소 상태</div><div class="value">Archived</div><div class="note">2026-03-29부터 읽기 전용</div></div>
+    <div class="kpi"><div class="label">신규 코드 규모 (Python)</div><div class="value">~20.2k줄</div><div class="note">core 7.4k · tools 1.8k · integrations 8.2k · servers 1.5k / legacy 11.1k 별도</div></div>
+  </div>
+
+  <h3 style="margin-top:30px">핵심 아이디어 5가지</h3>
+  <div class="ideas">
+    <div class="idea"><div class="n">01</div><div class="t">RAG를 루프 안으로</div><div class="d">"무엇을 검색할지"를 프레임워크가 아니라 LLM이 정한다. 0.x의 학습 데이터는 <b>메모리 도구</b>가 되고, SQL 생성은 <code>run_sql</code> 도구 호출이 된다.</div><div class="ref">core/agent/agent.py · _send_message</div></div>
+    <div class="idea"><div class="n">02</div><div class="t">Identity-first</div><div class="d"><code>User</code>가 요청 진입부터 도구 실행·파일 저장·대화 저장까지 모든 레이어를 관통한다. 권한은 <b>그룹 교집합</b> 한 가지 규칙.</div><div class="ref">UserResolver → ToolContext.user</div></div>
+    <div class="idea"><div class="n">03</div><div class="t">도구 = 권한 단위 + 이중 출력</div><div class="d">모든 도구는 <code>result_for_llm</code>(짧은 문자열)과 <code>ui_component</code>(풀 데이터)를 따로 반환한다. LLM 컨텍스트와 사람의 화면을 분리.</div><div class="ref">core/tool/models.py · ToolResult</div></div>
+    <div class="idea"><div class="n">04</div><div class="t">성공한 도구 호출이 학습 단위</div><div class="d">"질문 → (도구, 인자)" 쌍을 저장하고, 다음 질문에서 유사 검색해 재사용한다. 저장·검색 시점은 <b>시스템 프롬프트 지시</b>로 LLM에게 위임.</div><div class="ref">capabilities/agent_memory</div></div>
+    <div class="idea"><div class="n">05</div><div class="t">텍스트가 아닌 UI를 스트리밍</div><div class="d">Agent는 <code>AsyncGenerator[UiComponent]</code>. 상태바·작업목록·표·차트가 <code>create/update</code> 라이프사이클로 흘러가고, 무엇을 보여줄지도 그룹별로 갈린다.</div><div class="ref">ChatStreamChunk · vanna-chat</div></div>
+  </div>
+  <div class="callout warn"><b>먼저 알아둘 점 —</b> 저장소가 2026-03-29 아카이브되어 이후 업스트림 수정이 없다. 이 문서는 <b>설계 아이디어</b>를 배우는 관점에서 읽는 것을 권한다. 운영 도입 시 리스크는 <a href="#caveats">주의점</a>과 <a href="#verdict">종합 평가</a>에 정리했다.</div>
+</header>
+
+<!-- ============================================================ -->
+<section id="shift">
+  <h2><span class="num">1</span>0.x → 2.0: 무엇이 바뀌었나</h2>
+  <p class="sub-lede">0.x의 핵심 명제는 Vanna 팀의 2023년 논문 요약 그대로 <b>"context is everything"</b>이다. 스키마만 주면 정확도 ~3%, 질문과 관련된 예시 SQL·DDL·문서를 벡터 검색해 넣으면 ~80%. 2.0도 이 명제를 버리지 않았다. 다만 <b>컨텍스트를 고르고 넣는 주체</b>를 고정 파이프라인에서 에이전트로 옮겼다.</p>
+
+  <div class="grid2">
+    <div>
+      <h4>Vanna 0.x — 고정 RAG 파이프라인 (<code>VannaBase.generate_sql</code>)</h4>
+<pre class="mermaid-src">flowchart TB
+  Q["질문"] --> R1["get_similar_question_sql"]
+  Q --> R2["get_related_ddl"]
+  Q --> R3["get_related_documentation"]
+  R1 --> P["get_sql_prompt — 한 번에 조립"]
+  R2 --> P
+  R3 --> P
+  P --> L["LLM 1회 호출"]
+  L --> S["SQL 추출"]
+  S -.->|"intermediate_sql 이면 1회 실행 후 재호출"| L
+  S --> RUN["run_sql → DataFrame"]
+  RUN --> PC["generate_plotly_code — LLM이 코드 작성"]
+  PC --> EX["exec 로 Plotly 실행"]</pre>
+    </div>
+    <div>
+      <h4>Vanna 2.0 — 에이전트 루프 (<code>Agent.send_message</code>)</h4>
+<pre class="mermaid-src">flowchart TB
+  Q["질문 + User"] --> SP["시스템 프롬프트 — 메모리 워크플로 지시 + 텍스트 메모리 top-5"]
+  SP --> L["LLM — 권한 필터된 도구 스키마"]
+  L -->|"tool_call"| T{"어떤 도구?"}
+  T --> M1["search_saved_correct_tool_uses"]
+  T --> M2["run_sql"]
+  T --> M3["visualize_data"]
+  T --> M4["save_question_tool_args"]
+  M1 --> RES["ToolResult — result_for_llm 은 LLM으로, ui_component 는 화면으로"]
+  M2 --> RES
+  M3 --> RES
+  M4 --> RES
+  RES -->|"최대 10회 반복"| L
+  L -->|"텍스트만 반환"| END["최종 요약 + 종료"]</pre>
+    </div>
+  </div>
+
+  <h3>개념 매핑 — 0.x의 무엇이 2.0의 무엇이 되었나</h3>
+  <p class="small muted">근거: <code>legacy/adapter.py</code>의 <code>LegacyVannaAdapter</code>는 0.x 인스턴스를 그대로 감싸 2.0의 <code>ToolRegistry</code>이자 <code>AgentMemory</code>로 동작시킨다. 이 어댑터가 곧 공식 대응표다.</p>
+  <div class="map">
+    <div class="hd">Vanna 0.x</div><div></div><div class="hd">Vanna 2.0</div>
+    <div class="l"><b>학습 데이터</b><code>vn.train(question=, sql=)</code> → 벡터 스토어</div><div class="arrow">→</div><div class="r"><b>Tool Memory</b><code>save_question_tool_args(question, tool_name="run_sql", args={sql})</code> — SQL뿐 아니라 <i>어떤 도구든</i> 인자를 저장</div>
+    <div class="l"><b>학습 데이터</b><code>vn.train(documentation=)</code> / <code>vn.train(ddl=)</code></div><div class="arrow">→</div><div class="r"><b>Text Memory</b><code>save_text_memory(content)</code> + <code>DefaultLlmContextEnhancer</code>가 매 요청 top-5를 시스템 프롬프트에 자동 주입</div>
+    <div class="l"><b>검색 시점</b> <code>generate_sql</code> 내부에서 3종 검색을 <i>항상</i> 수행</div><div class="arrow">→</div><div class="r"><b>검색 시점</b> LLM이 <code>search_saved_correct_tool_uses</code>를 <i>스스로</i> 호출 (시스템 프롬프트가 "MUST first call"로 강제)</div>
+    <div class="l"><b>SQL 생성·실행</b> <code>generate_sql()</code> → <code>run_sql()</code> 두 단계 API</div><div class="arrow">→</div><div class="r"><b>도구 호출</b> <code>run_sql(sql)</code> 한 번. 실패하면 에러 문자열이 LLM에 돌아가 다음 반복에서 스스로 수정</div>
+    <div class="l"><b>스키마 인지</b> DDL을 미리 학습시켜 검색</div><div class="arrow">→</div><div class="r"><b>스키마 인지</b> 전용 스키마 도구 없음 — LLM이 <code>run_sql</code>로 <code>information_schema</code> 등을 직접 탐색하거나, 텍스트 메모리·커스텀 프롬프트로 제공</div>
+    <div class="l"><b>차트</b> LLM이 Plotly 코드 작성 → <code>exec()</code></div><div class="arrow">→</div><div class="r"><b>차트</b> <code>PlotlyChartGenerator</code>의 <i>규칙 기반</i> 휴리스틱 (임의 코드 실행 제거)</div>
+    <div class="l"><b>인터페이스</b> <code>vn.ask()</code> → 문자열·DataFrame 반환</div><div class="arrow">→</div><div class="r"><b>인터페이스</b> <code>agent.send_message(request_context, msg)</code> → <code>AsyncGenerator[UiComponent]</code></div>
+    <div class="l"><b>사용자</b> 개념 없음 (단일 사용자 데모 가정)</div><div class="arrow">→</div><div class="r"><b>사용자</b> <code>UserResolver</code> 필수. 모든 도구·UI·저장소가 <code>User</code>를 인자로 받음</div>
+  </div>
+  <div class="callout">공식 문서("Why We Built Vanna 2.0")가 밝힌 재작성 동기는 셋이다. ① <b>사용자 신원은 나중에 덧붙일 수 없다</b> — 프로토타입에서 프로덕션으로 갈 때 전부 다시 짜게 된다. ② <b>LLM과 사람은 다른 출력이 필요하다</b> — "1,247행 반환"이라는 요약과 정렬 가능한 표는 다른 물건이다. ③ 엔터프라이즈는 감사 로그·쿼터·RLS 같은 <b>풀 스택</b>을 원한다. 그리고 "GPT-5 급 모델"의 tool-calling 능력을 전제로 고정 파이프라인을 버렸다.</div>
+</section>
+
+<!-- ============================================================ -->
+<section id="arch">
+  <h2><span class="num">2</span>전체 아키텍처</h2>
+  <p class="sub-lede">패키지는 네 층으로 나뉜다. <b>core</b>는 인터페이스(ABC)와 Agent 루프만, <b>capabilities</b>는 도구가 의존하는 추상 능력(SQL 실행·파일·메모리), <b>tools</b>는 그 능력을 LLM에 노출하는 어댑터, <b>integrations</b>는 실제 벤더 구현이다. 의존 방향은 항상 안쪽(core)을 향한다.</p>
+<pre class="mermaid-src">flowchart TB
+  subgraph FE["브라우저"]
+    WC["vanna-chat 웹 컴포넌트 — Lit 3 · Plotly.js"]
+  end
+  subgraph SRV["servers — FastAPI · Flask"]
+    R1["POST /api/vanna/v2/chat_sse"]
+    R2["WS /api/vanna/v2/chat_websocket"]
+    R3["POST /api/vanna/v2/chat_poll"]
+    CH["ChatHandler — UiComponent → ChatStreamChunk"]
+  end
+  subgraph CORE["core"]
+    AG["Agent — tool-calling 루프"]
+    UR["UserResolver"]
+    TR["ToolRegistry — 권한 · 검증 · 감사"]
+    SPB["SystemPromptBuilder"]
+    ENH["LlmContextEnhancer"]
+    CS["ConversationStore"]
+    HK["Hooks · Middleware · Filter · Enricher · Workflow · Observability · Audit"]
+  end
+  subgraph TOOLS["tools"]
+    T1["RunSqlTool"]
+    T2["VisualizeDataTool"]
+    T3["Memory 도구 3종"]
+    T4["File · Python 도구"]
+  end
+  subgraph CAP["capabilities — 추상 능력"]
+    C1["SqlRunner"]
+    C2["FileSystem"]
+    C3["AgentMemory"]
+  end
+  subgraph INT["integrations — 벤더 구현"]
+    I1["SQL 11종 — Postgres · Snowflake · BigQuery · DuckDB …"]
+    I2["Memory 11종 — Chroma · Qdrant · Pinecone · Milvus · Demo · Cloud …"]
+    I3["LLM 5종 — Anthropic · OpenAI · Azure · Gemini · Ollama"]
+  end
+  WC -->|"POST + 쿠키 · JWT"| R1
+  WC -.-> R2
+  R1 --> CH
+  R2 --> CH
+  R3 --> CH
+  CH --> AG
+  AG --> UR
+  AG --> SPB
+  AG --> ENH
+  AG --> TR
+  AG --> CS
+  AG --> HK
+  AG -->|"LlmService"| I3
+  TR --> T1
+  TR --> T2
+  TR --> T3
+  TR --> T4
+  T1 --> C1
+  T1 --> C2
+  T2 --> C2
+  T3 --> C3
+  ENH --> C3
+  C1 --> I1
+  C3 --> I2</pre>
+  <figcaption>그림 2-1. 레이어 구조. Memory 통합 11종 = chromadb · qdrant · pinecone · milvus · weaviate · faiss · opensearch · azuresearch · marqo · local(DemoAgentMemory) · premium(CloudAgentMemory → api.vanna.ai). pgvector는 0.x legacy에만 있다.</figcaption>
+
+  <div class="grid3" style="margin-top:14px">
+    <div class="card"><h4>Agent 생성자의 필수 4요소</h4><p class="small" style="margin:0"><code>llm_service</code>, <code>tool_registry</code>, <code>user_resolver</code>, <code>agent_memory</code>. 나머지 12개는 선택이다. README 예제는 <code>agent_memory</code>를 생략하지만 실제 시그니처에선 기본값이 없는 필수 인자다.</p></div>
+    <div class="card"><h4>AgentConfig 기본값</h4><p class="small" style="margin:0"><code>max_tool_iterations=10</code>, <code>stream_responses=True</code>, <code>temperature=0.7</code>, <code>auto_save_conversations=True</code>, <code>ui_features</code>(그룹별 노출 규칙), <code>audit_config</code>.</p></div>
+    <div class="card"><h4>도구 밖으로 확장된 범위</h4><p class="small" style="margin:0">File(<code>read/write/list/search_files</code>)·Python(<code>run_python_file</code>, <code>pip_install</code>) 도구와 coding agent 예제까지 포함한다. 공식 문서 표현대로 "We're not anchored to SQL anymore".</p></div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section id="lifecycle">
+  <h2><span class="num">3</span>요청 한 번의 일생 — 스트림 시뮬레이터</h2>
+  <p class="sub-lede"><code>Agent._send_message</code>(agent.py 231–1154행)를 이벤트 단위로 재구성했다. <b>같은 질문</b>이라도 요청자가 <code>admin</code>인지 일반 <code>user</code>(analyst)인지에 따라 ① LLM이 보는 도구 목록과 ② 브라우저로 나가는 UI 청크가 달라진다. 역할을 바꿔 가며 재생해 보자. 회색 취소선은 그 사용자에게 <b>전송되지 않는</b> 청크다.</p>
+
+  <div class="sim" id="sim">
+    <div class="sim-bar">
+      <div class="left">
+        <span class="small muted">요청자</span>
+        <div class="seg" id="sim-role">
+          <button data-role="admin" aria-pressed="true">admin</button>
+          <button data-role="user" aria-pressed="false">analyst (user)</button>
+        </div>
+        <span class="sim-q">질문: <b>“지난 분기 지역별 매출 보여줘”</b></span>
+      </div>
+      <div class="right">
+        <button class="btn" id="sim-reset">⟲ 처음</button>
+        <button class="btn" id="sim-prev">◀ 이전</button>
+        <button class="btn" id="sim-next">다음 ▶</button>
+        <button class="btn primary" id="sim-play">▶ 재생</button>
+      </div>
+    </div>
+    <div class="sim-body">
+      <div>
+        <div class="evlist" id="sim-list"></div>
+        <div class="evdetail" id="sim-detail"></div>
+        <div class="counter" id="sim-counter"></div>
+      </div>
+      <div class="mock" id="sim-mock"></div>
+    </div>
+    <div class="legend small muted" style="margin-top:10px;display:flex;gap:16px;flex-wrap:wrap">
+      <span><span class="ev-k" style="display:inline-block;font-size:10.5px;font-weight:700;padding:0 6px;border-radius:5px;background:var(--c-step-soft)">STEP</span> 서버 내부 처리 (청크 없음)</span>
+      <span><span style="display:inline-block;font-size:10.5px;font-weight:700;padding:0 6px;border-radius:5px;background:var(--c-llm-soft);color:var(--c-llm)">LLM</span> LLM 응답 (tool_call 또는 최종 텍스트)</span>
+      <span><span style="display:inline-block;font-size:10.5px;font-weight:700;padding:0 6px;border-radius:5px;background:var(--c-ui-soft);color:var(--c-ui)">UI</span> 브라우저로 나가는 ChatStreamChunk</span>
+    </div>
+  </div>
+
+  <h3>정적 요약 — 시퀀스</h3>
+<pre class="mermaid-src">sequenceDiagram
+  autonumber
+  participant B as vanna-chat
+  participant S as ChatHandler
+  participant A as Agent
+  participant R as ToolRegistry
+  participant L as LlmService
+  participant M as AgentMemory
+  B->>S: POST chat_sse — message + 쿠키 · 헤더
+  S->>A: send_message(RequestContext, message)
+  A->>A: resolve_user → before_message hooks → WorkflowHandler
+  A-->>B: status_bar working · task 추가
+  A->>R: get_schemas(user) — 그룹 교집합으로 필터
+  A->>M: search_text_memories(top 5) — 시스템 프롬프트 보강
+  loop 최대 max_tool_iterations 회
+    A->>L: LlmRequest(messages, tools, system_prompt)
+    L-->>A: tool_calls 또는 content
+    A->>R: execute(tool_call, ToolContext)
+    R-->>A: ToolResult(result_for_llm, ui_component)
+    A-->>B: status_card · task 갱신 · DataFrame · Chart
+  end
+  A-->>B: status_bar idle · chat_input · 최종 텍스트
+  A->>A: 대화 저장 → after_message hooks
+  S-->>B: data: [DONE]</pre>
+</section>
+
+<!-- ============================================================ -->
+<section id="tools">
+  <h2><span class="num">4</span>도구 실행 게이트와 이중 출력</h2>
+  <p class="sub-lede">LLM이 고른 tool_call은 곧바로 실행되지 않고 <code>ToolRegistry.execute()</code>의 다섯 관문을 통과한다. 어느 관문에서 막혀도 <b>예외를 던지지 않고</b> <code>ToolResult(success=False)</code>를 돌려준다. 그 에러 문자열이 그대로 LLM의 다음 입력이 되므로, "실패 → 자가 수정"이 루프의 자연스러운 일부가 된다.</p>
+<div class="gates">
+    <div class="gate in"><div class="gn">입력</div><div class="gt">tool_call</div><div class="gd">name · arguments(dict)</div></div>
+    <div class="gate"><div class="gn">①</div><div class="gt">등록 확인</div><div class="gd"><code>_tools.get(name)</code></div><div class="rej">✗ Tool 'x' not found</div></div>
+    <div class="gate"><div class="gn">②</div><div class="gt">그룹 교집합</div><div class="gd"><code>user.groups ∩ access_groups</code></div><div class="rej">✗ Insufficient group access<br><span>+ 거부 감사 로그</span></div></div>
+    <div class="gate"><div class="gn">③</div><div class="gt">인자 검증</div><div class="gd">Pydantic <code>model_validate</code></div><div class="rej">✗ Invalid arguments: …</div></div>
+    <div class="gate"><div class="gn">④</div><div class="gt">transform_args</div><div class="gd">RLS·재작성 훅 (기본 NoOp)</div><div class="rej">✗ ToolRejection.reason</div></div>
+    <div class="gate"><div class="gn">⑤</div><div class="gt">감사 → 실행</div><div class="gd">access·invocation 로그 → <code>tool.execute(ctx, args)</code></div><div class="rej">✗ Execution failed: …</div></div>
+    <div class="gate ok"><div class="gn">출력</div><div class="gt">ToolResult</div><div class="gd">+ <code>execution_time_ms</code>, 결과 감사 로그</div></div>
+  </div>
+  <div class="gate-back">모든 ✗ → <code>ToolResult(success=False, result_for_llm=&lt;에러 문자열&gt;)</code> → <code>role="tool"</code> 메시지로 대화에 추가 → <b>LLM이 다음 반복에서 읽고 수정</b> (예외로 루프가 끊기지 않음)</div>
+  <figcaption>그림 4-1. core/registry.py <code>execute()</code>. 권한은 스키마 노출 단계(<code>get_schemas</code>)와 실행 단계에서 <b>두 번</b> 검사한다 — LLM이 보지 못한 도구 이름을 환각해 호출해도 막힌다.</figcaption>
+
+  <h3>이중 출력 — 같은 결과, 두 개의 수신자</h3>
+  <p><code>RunSqlTool</code>이 1,200행짜리 결과를 얻었다고 하자. 사람에게는 전체 표를, LLM에게는 1,000자로 자른 CSV 미리보기와 <b>파일 이름</b>만 준다. 다음 도구(<code>visualize_data</code>)는 LLM이 데이터를 옮겨 적는 대신 그 파일 이름을 인자로 받아 원본을 다시 읽는다.</p>
+  <div class="split">
+    <div class="src">
+      <div class="small muted">RunSqlTool.execute() 결과</div>
+      <div style="font-family:var(--mono);font-size:12.5px;margin-top:6px;line-height:1.6">
+        df = sql_runner.run_sql(args, context)<br>
+        <span class="muted"># SELECT 이면</span><br>
+        csv = df.to_csv()<br>
+        file_system.write_file(<br>&nbsp;&nbsp;"query_results_3f9a1c2e.csv", csv, context)<br>
+        <span class="muted"># → ./data/&lt;sha256(user.id)[:16]&gt;/…</span><br>
+        return ToolResult(<br>&nbsp;&nbsp;result_for_llm=…,<br>&nbsp;&nbsp;ui_component=…)
+      </div>
+    </div>
+    <div class="fork"><span>➚</span><span>➘</span></div>
+    <div class="dst">
+      <div class="lane llm">
+        <div class="lh">→ LLM 컨텍스트: <code>result_for_llm: str</code></div>
+        <div class="small">CSV 앞 1,000자 + 절단 안내 + 파일 이름. 대화 이력에 <code>role="tool"</code> 메시지로 쌓인다.</div>
+<pre>region,revenue
+서울,412300000
+경기,356100000
+…
+(Results truncated to 1000 characters. … THE NEXT STEP
+ SHOULD BE A VISUALIZE_DATA CALL)
+
+Results saved to file: query_results_3f9a1c2e.csv
+**IMPORTANT: FOR VISUALIZE_DATA USE FILENAME: …**</pre>
+      </div>
+      <div class="lane ui">
+        <div class="lh">→ 브라우저: <code>ui_component: UiComponent</code></div>
+        <div class="small"><code>rich_component=DataFrameComponent</code>(전체 행·열) + <code>simple_component=SimpleTextComponent</code>(텍스트 전용 클라이언트용 대체본). LLM 토큰을 한 글자도 쓰지 않는다.</div>
+      </div>
+    </div>
+  </div>
+
+  <h3>차트는 LLM이 아니라 규칙이 고른다</h3>
+  <div class="grid2">
+    <div class="tbl"><table>
+      <thead><tr><th>DataFrame 모양 (PlotlyChartGenerator)</th><th>차트</th></tr></thead>
+      <tbody>
+        <tr><td>날짜형 컬럼 + 수치 컬럼</td><td>시계열 line (최대 5개 선)</td></tr>
+        <tr><td>수치 1 · 범주 0</td><td>histogram</td></tr>
+        <tr><td>수치 1 · 범주 1</td><td>bar</td></tr>
+        <tr><td>수치 2</td><td>scatter</td></tr>
+        <tr><td>수치 3 이상</td><td>상관 heatmap</td></tr>
+        <tr><td>범주 여러 개</td><td>grouped bar</td></tr>
+      </tbody>
+    </table></div>
+    <div class="card"><h4>왜 이렇게 바꿨나</h4><p class="small" style="margin:0">0.x의 <code>generate_plotly_code</code>는 LLM이 쓴 Python을 <code>exec()</code>로 실행했다(legacy/base/base.py). 2.0은 이를 결정적 휴리스틱으로 바꿔 <b>임의 코드 실행 표면</b>을 없앴다. 대가는 표현력 — 축·색·집계를 LLM이 고를 수 없고, 인자는 <code>filename</code>과 <code>title</code>뿐이다. 더 정교한 차트가 필요하면 <code>Tool</code>을 직접 구현해야 한다.</p></div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section id="perm">
+  <h2><span class="num">5</span>Identity · 권한 모델</h2>
+  <p class="sub-lede">권한 규칙은 딱 하나다: <b><code>set(user.group_memberships) ∩ set(access_groups) ≠ ∅</code> 이면 허용, <code>access_groups</code>가 비어 있으면 모두 허용.</b> 이 규칙이 도구(<code>ToolRegistry._validate_tool_permissions</code>)와 UI 기능(<code>UiFeatures.can_user_access_feature</code>)에 똑같이 적용된다. 아래는 <code>DEFAULT_UI_FEATURES</code>와, 레거시 어댑터·예제가 쓰는 전형적인 도구 등록을 합친 매트릭스다. 열 머리를 눌러 보자.</p>
+  <div class="pm" id="pm"></div>
+  <div class="pm-out card" id="pm-out"></div>
+
+  <h3>신원이 흐르는 경로</h3>
+<pre class="mermaid-src">flowchart LR
+  REQ["HTTP 요청 — 쿠키 · 헤더 · IP · 쿼리"] --> RC["RequestContext"]
+  RC --> UR["UserResolver.resolve_user — 개발자 구현"]
+  UR --> U["User — id · email · group_memberships · metadata"]
+  U --> GS["get_schemas(user) — LLM이 볼 도구"]
+  U --> SPB["build_system_prompt(user, tools)"]
+  U --> TCX["ToolContext.user"]
+  TCX --> SQL["SqlRunner.run_sql(args, context)"]
+  TCX --> FS["LocalFileSystem — 사용자별 디렉터리"]
+  TCX --> TA["transform_args(tool, args, user) — RLS 지점"]
+  U --> CS["ConversationStore.get_conversation(id, user)"]
+  U --> UIF["UiFeatures — 청크 노출 여부"]
+  U --> AUD["AuditLogger — 모든 이벤트에 user"]</pre>
+  <div class="callout warn"><b>"Row-level security"의 실체 —</b> README와 릴리스 노트는 "Queries automatically filtered per user permissions"라고 쓰지만, 코어에 있는 것은 <b>훅</b>뿐이다. <code>ToolRegistry.transform_args()</code>의 기본 구현은 <code>return args</code>(NoOp)이고, 제공되는 11개 <code>SqlRunner</code> 중 어느 것도 <code>context.user</code>를 쿼리에 반영하지 않는다. 실제 RLS는 ① <code>transform_args</code>를 오버라이드해 SQL을 재작성·거부하거나, ② <code>SqlRunner</code>가 사용자별 DB 자격증명·세션 변수(Postgres RLS 정책 등)를 쓰도록 직접 구현해야 한다. 프레임워크가 주는 것은 <b>그 코드를 꽂을 자리와 user 객체</b>다.</div>
+</section>
+
+<!-- ============================================================ -->
+<section id="memory">
+  <h2><span class="num">6</span>Agent Memory — "성공한 도구 호출"을 기억한다</h2>
+  <p class="sub-lede"><code>AgentMemory</code>는 두 종류를 저장한다. <b>ToolMemory</b> <code>{question, tool_name, args, success}</code>와 <b>TextMemory</b> <code>{content}</code>. 벡터 백엔드에서는 <b>질문 문자열만 임베딩</b>되고(Chroma: <code>documents=[question]</code>), 도구 이름·인자는 메타데이터로 따라온다. 즉 검색 키는 "이전에 누가 비슷하게 물었나"다.</p>
+<pre class="mermaid-src">flowchart TB
+  Q["새 질문"] --> ENH["① DefaultLlmContextEnhancer — search_text_memories(limit 5)"]
+  ENH --> SP["시스템 프롬프트 끝에 '## Relevant Context from Memory' 추가"]
+  SP --> LLM["LLM"]
+  LLM -->|"② 프롬프트 지시: MUST first call"| S["search_saved_correct_tool_uses(question)"]
+  S --> VDB[("벡터 스토어 — 질문 임베딩")]
+  VDB -->|"similarity ≥ 0.7 · success=True"| EX["유사 질문 + tool_name + args"]
+  EX --> LLM
+  LLM --> RUN["run_sql 등 실제 도구 실행"]
+  RUN -->|"성공 시 ③ MUST call"| SV["save_question_tool_args(question, tool_name, args)"]
+  SV --> VDB
+  LLM -.->|"도메인 지식 발견 시"| ST["save_text_memory(content)"]
+  ST --> VDB</pre>
+  <figcaption>그림 6-1. 세 지점 모두 <b>LLM의 판단</b>에 기대지만, ①만은 프레임워크가 매 요청 자동으로 수행한다. ②③은 <code>DefaultSystemPromptBuilder</code>가 도구 목록에 메모리 도구가 있을 때만 넣는 지시문이다.</figcaption>
+
+  <h3>메모리 검색 시뮬레이터 — <code>DemoAgentMemory</code> 알고리즘 그대로</h3>
+  <p class="small">로컬 데모 구현은 임베딩 없이 <code>max(Jaccard(공백 토큰), difflib.SequenceMatcher.ratio())</code>로 점수를 매긴다. 아래는 그 계산을 브라우저에서 그대로 재현했다(Ratcliff/Obershelp). 보라색 눈금은 Jaccard, 막대는 최종 점수(둘 중 큰 값), 빨간 점선은 임계값이다. <b>"작년 3분기 권역별 판매액"</b>을 눌러 보면 의미는 같아도 어휘가 다르면 놓치는 것을 볼 수 있다 — 운영에서 Chroma·Qdrant 같은 임베딩 백엔드를 쓰는 이유다.</p>
+  <div class="msim" id="msim">
+    <input type="text" id="msim-q" value="지난 분기 지역별 매출 보여줘" aria-label="질문">
+    <div class="presets" id="msim-presets"></div>
+    <div class="ctrl">
+      <label>similarity_threshold <input type="range" id="msim-thr" min="0.3" max="0.95" step="0.05" value="0.7"> <b id="msim-thr-v">0.70</b></label>
+      <span>limit <b>10</b> · success=True 만 후보</span>
+    </div>
+    <div id="msim-rows"></div>
+    <div class="small muted" style="margin:10px 0 4px">LLM에게 돌아가는 <code>result_for_llm</code> (tools/agent_memory.py 형식)</div>
+    <pre id="msim-out" style="margin:0"></pre>
+  </div>
+
+  <div class="grid2" style="margin-top:16px">
+    <div class="card"><h4>설계의 장점</h4><ul class="small">
+      <li>학습 단위가 SQL에 묶이지 않는다 — 이메일 발송·API 호출 같은 <b>임의 도구의 성공 인자</b>를 같은 방식으로 재사용.</li>
+      <li>실패한 시도는 저장되지 않으므로(<code>success=True</code> 필터) 운영 중 자연스럽게 "검증된 예시"가 쌓인다 — 0.x 논문의 "실제 사용자 질문으로 쌓은 이력이 정확도를 더 올린다"를 자동화.</li>
+      <li>관리자용 슬래시 명령 <code>/memories</code>, <code>/delete &lt;id&gt;</code>가 <code>DefaultWorkflowHandler</code>에 내장 — LLM을 거치지 않고 메모리를 조회·삭제.</li>
+    </ul></div>
+    <div class="card"><h4>설계의 함정</h4><ul class="small">
+      <li><b>저장 판단을 LLM에 맡긴다.</b> "correct and useful"을 판정하는 검증기가 없어, 그럴듯하지만 틀린 SQL도 저장될 수 있다. 레거시 어댑터가 save 도구를 <code>admin</code> 전용으로 묶은 이유.</li>
+      <li><b>메모리는 사용자 범위가 아니다.</b> 11개 <code>AgentMemory</code> 구현(벡터 백엔드 9 + Demo + Cloud 클라이언트) 어디에도 <code>context.user</code>를 쓰는 코드가 없다(Chroma where절은 <code>success</code>·<code>tool_name</code>·<code>is_text_memory</code>뿐). 테넌트 A의 SQL 패턴이 테넌트 B의 프롬프트에 들어갈 수 있다.</li>
+      <li>강제 검색 지시 때문에 <b>매 질문마다 도구 왕복 1회</b>가 추가된다(지연·토큰 비용).</li>
+    </ul></div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section id="ui">
+  <h2><span class="num">7</span>UI 컴포넌트 스트리밍 프로토콜</h2>
+  <p class="sub-lede">Vanna 2.0이 말하는 "streaming"은 LLM 토큰 스트리밍이 아니라 <b>UI 컴포넌트 스트리밍</b>이다. <code>stream_responses=True</code>여도 <code>_handle_streaming_response</code>는 토큰 청크를 끝까지 누적한 뒤 한 번에 처리한다(코드에 "Could yield intermediate TextChunk here" 주석). 대신 상태바·작업목록·표·차트가 생기는 즉시 흘러간다.</p>
+  <div class="grid2">
+    <div>
+      <h4>와이어 포맷 — SSE 한 줄</h4>
+<pre>data: {
+  "rich": {
+    "id": "vanna-status-bar",          // 상태바는 고정 ID
+    "type": "status_bar_update",
+    "lifecycle": "create",             // create | update | replace | remove
+    "children": [], "visible": true, "interactive": false,
+    "timestamp": "2026-12-06T02:11:09.412",
+    "data": { "status": "working",
+              "message": "Executing tools...",
+              "detail": "Running 1 tools" }
+  },
+  "simple": null,                      // 텍스트 전용 클라이언트용 대체본
+  "conversation_id": "c-7f2e…",
+  "request_id": "r-91ab…",
+  "timestamp": 1796523069.41
+}
+
+data: [DONE]</pre>
+    </div>
+    <div>
+      <h4>핵심 설계 포인트</h4>
+      <ul>
+        <li><b>rich + simple 이중 표현</b> — 모든 <code>UiComponent</code>는 풍부한 렌더링용 <code>rich_component</code>와 텍스트 fallback <code>simple_component</code>를 함께 가진다. Slack 봇·CLI 같은 단순 클라이언트도 같은 스트림을 소비할 수 있다.</li>
+        <li><b>ID 기반 라이프사이클</b> — <code>StatusCardComponent.set_status()</code>는 같은 <code>id</code>로 <code>lifecycle: "update"</code> 청크를 보내 기존 카드를 "running → success"로 바꾼다. 프론트엔드 <code>ComponentManager</code>가 <code>create/update/replace/remove</code>를 처리.</li>
+        <li><b>UI 상태 전용 컴포넌트</b> — <code>status_bar_update</code>, <code>task_tracker_update</code>, <code>chat_input_update</code>는 메시지 영역이 아니라 채팅 크롬(상태바·진행목록·입력창)을 조작한다. 에이전트가 입력창 placeholder까지 바꾼다.</li>
+        <li><b>세 가지 전송</b> — SSE(<code>POST</code>라서 브라우저 <code>EventSource</code> 대신 <code>fetch</code> + <code>ReadableStream</code>으로 파싱), WebSocket, 폴링(<code>chat_poll</code>은 모든 청크를 모아 한 번에 반환).</li>
+        <li><b>타입 레지스트리</b> — 프론트엔드 <code>ComponentRegistry</code>가 <code>type</code> 문자열 → 렌더러를 매핑. 20여 종(card, dataframe, chart, status_card, task_list, progress_bar, button_group, artifact, notification …).</li>
+      </ul>
+      <h4>임베드</h4>
+<pre>&lt;script src="https://img.vanna.ai/vanna-components.js"&gt;&lt;/script&gt;
+&lt;vanna-chat sse-endpoint="/api/vanna/v2/chat_sse" theme="dark"&gt;&lt;/vanna-chat&gt;</pre>
+      <p class="small muted">같은 출처라면 쿠키가 자동으로 실리므로, 기존 로그인 세션을 그대로 <code>UserResolver</code>가 읽는 구조다.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ -->
+<section id="ext">
+  <h2><span class="num">8</span>확장 포인트 — 어디에 무엇을 꽂나</h2>
+  <p class="sub-lede">Agent docstring은 "7 extensibility points"라고 쓰지만, 실제로는 Workflow·Audit·SystemPrompt·ConversationStore·transform_args까지 더해 10곳이 넘는다. 아래는 한 요청 안에서 각 훅이 <b>호출되는 순서</b>다. 점선 테두리는 생성자에서 받기만 하고 <b>루프에서 호출되지 않는</b> 지점이다.</p>
+  <div class="hooks">
+    <span class="hk core">resolve_user<small>UserResolver</small></span><span class="ar">→</span>
+    <span class="hk">before_message<small>LifecycleHook</small></span><span class="ar">→</span>
+    <span class="hk">try_handle<small>WorkflowHandler</small></span><span class="ar">→</span>
+    <span class="hk">enrich_context<small>ToolContextEnricher</small></span><span class="ar">→</span>
+    <span class="hk">build_system_prompt<small>SystemPromptBuilder</small></span><span class="ar">→</span>
+    <span class="hk">enhance_system_prompt<small>LlmContextEnhancer</small></span><span class="ar">→</span>
+    <span class="hk">filter_messages<small>ConversationFilter</small></span><span class="ar">→</span>
+    <span class="hk">enhance_user_messages<small>LlmContextEnhancer</small></span><span class="ar">→</span>
+    <span class="hk llm">before_llm_request<small>LlmMiddleware</small></span><span class="ar">→</span>
+    <span class="hk core">LLM<small>LlmService</small></span><span class="ar">→</span>
+    <span class="hk llm">after_llm_response<small>LlmMiddleware</small></span><span class="ar">→</span>
+    <span class="hk tool">before_tool<small>LifecycleHook</small></span><span class="ar">→</span>
+    <span class="hk tool">transform_args<small>ToolRegistry 서브클래스</small></span><span class="ar">→</span>
+    <span class="hk core">tool.execute<small>Tool</small></span><span class="ar">→</span>
+    <span class="hk tool">after_tool<small>LifecycleHook</small></span><span class="ar">→</span>
+    <span class="hk">update_conversation<small>ConversationStore</small></span><span class="ar">→</span>
+    <span class="hk">after_message<small>LifecycleHook</small></span>
+  </div>
+  <div class="hooks">
+    <span class="small muted" style="margin-right:4px">횡단:</span>
+    <span class="hk">create_span · record_metric<small>ObservabilityProvider — 거의 모든 단계</small></span>
+    <span class="hk">log_tool_access_check · invocation · result<small>AuditLogger</small></span>
+    <span class="hk off">handle_tool_error · handle_llm_error<small>ErrorRecoveryStrategy — 미호출</small></span>
+    <span class="hk off">log_ai_response<small>AuditConfig.log_ai_responses — 미호출</small></span>
+  </div>
+  <div class="tbl" style="margin-top:12px"><table>
+    <thead><tr><th>확장 포인트</th><th>시그니처 (요지)</th><th>전형적 용도</th></tr></thead>
+    <tbody>
+      <tr><td><code>Tool[T]</code></td><td><code>name · description · access_groups · get_args_schema() → Pydantic · execute(ctx, args) → ToolResult</code></td><td>도메인 도구. 스키마는 Pydantic <code>model_json_schema()</code>로 자동 생성</td></tr>
+      <tr><td><code>LifecycleHook</code></td><td><code>before_message(user, msg) → str?</code> · <code>before_tool(tool, ctx)</code> · <code>after_tool(result) → result?</code> · <code>after_message(conv)</code></td><td>쿼터(예외로 차단), 메시지 정제, 결과 마스킹</td></tr>
+      <tr><td><code>LlmMiddleware</code></td><td><code>before_llm_request(req) → req</code> · <code>after_llm_response(req, resp) → resp</code></td><td>캐싱, 비용 추적, 프롬프트 변형, 모델 페일오버</td></tr>
+      <tr><td><code>ToolContextEnricher</code></td><td><code>enrich_context(ctx) → ctx</code></td><td>사용자 선호·테넌트 설정을 <code>ctx.metadata</code>에 주입</td></tr>
+      <tr><td><code>LlmContextEnhancer</code></td><td><code>enhance_system_prompt(prompt, msg, user)</code> · <code>enhance_user_messages(msgs, user)</code></td><td>RAG·문서 주입 (기본 구현 = 텍스트 메모리 top-5)</td></tr>
+      <tr><td><code>ConversationFilter</code></td><td><code>filter_messages(msgs) → msgs</code></td><td>컨텍스트 윈도 자르기, 민감 메시지 제거</td></tr>
+      <tr><td><code>WorkflowHandler</code></td><td><code>try_handle(agent, user, conv, msg) → WorkflowResult(should_skip_llm)</code> · <code>get_starter_ui()</code></td><td>슬래시 명령, 빈 메시지 시 시작 화면(버튼 카드)</td></tr>
+      <tr><td><code>ToolRegistry.transform_args</code></td><td><code>(tool, args, user, ctx) → args | ToolRejection</code></td><td>RLS — SQL에 테넌트 조건 주입, 금지 테이블 거부</td></tr>
+      <tr><td><code>SystemPromptBuilder</code></td><td><code>build_system_prompt(user, tools) → str</code></td><td>역할별 프롬프트, 스키마 설명 고정 주입</td></tr>
+      <tr><td><code>AuditLogger</code> · <code>ObservabilityProvider</code></td><td><code>log_event(AuditEvent)</code> · <code>create_span / end_span / record_metric</code></td><td>컴플라이언스 로그, OTel·Prometheus 연동</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- ============================================================ -->
+<section id="caveats">
+  <h2><span class="num">9</span>코드에서 본 주의점</h2>
+  <p class="sub-lede">마케팅 문구와 실제 구현 사이의 간극, 그리고 운영 시 바로 부딪칠 지점들이다. 모두 v2.0.2(<code>365d061</code>) 소스에서 확인했다.</p>
+  <div class="tbl"><table>
+    <thead><tr><th style="width:118px">영향</th><th>관찰</th><th>근거 · 대응</th></tr></thead>
+    <tbody>
+      <tr><td><span class="status critical"><i></i>높음</span></td><td><b>SQL 실행에 읽기 전용 가드가 없다.</b> 첫 키워드가 <code>SELECT</code>가 아니면 <code>conn.commit()</code>한다. LLM이 <code>DELETE</code>·<code>UPDATE</code>를 만들면 그대로 커밋된다.</td><td><code>integrations/postgres|sqlite/sql_runner.py</code>. 읽기 전용 DB 계정 + <code>transform_args</code>에서 sqlparse로 DML 거부.</td></tr>
+      <tr><td><span class="status critical"><i></i>높음</span></td><td><b>"RLS"는 훅만 있다.</b> <code>transform_args</code> 기본은 NoOp, 러너는 <code>context.user</code>를 쓰지 않는다.</td><td><a href="#perm">5장</a>. 직접 구현 전까지 모든 사용자는 같은 DB 권한으로 쿼리한다.</td></tr>
+      <tr><td><span class="status serious"><i></i>중간</span></td><td><b>Agent Memory가 테넌트 공용.</b> 메모리 검색에 사용자 필터가 없다.</td><td>멀티테넌트라면 테넌트별 컬렉션 / <code>AgentMemory</code> 래핑해 메타데이터 필터 추가.</td></tr>
+      <tr><td><span class="status serious"><i></i>중간</span></td><td><b><code>WITH …</code> CTE 쿼리가 결과를 잃는다.</b> 판별이 <code>split()[0] == "SELECT"</code>라 CTE는 DML 경로로 가서 <code>rows_affected</code>만 반환된다.</td><td>Postgres·SQLite 러너 공통. <code>cursor.description</code> 유무로 판별하도록 교체.</td></tr>
+      <tr><td><span class="status serious"><i></i>중간</span></td><td><b>async 안의 동기 I/O.</b> psycopg2·sqlite3·Anthropic 동기 클라이언트를 <code>async def</code>에서 직접 호출 — 이벤트 루프가 쿼리 동안 막힌다. 쿼리마다 커넥션을 새로 연다(풀 없음).</td><td><code>asyncio.to_thread</code> 래핑 또는 async 드라이버·풀로 러너 재구현.</td></tr>
+      <tr><td><span class="status warning"><i></i>낮음</span></td><td><b>토큰 스트리밍 아님 · 도구 순차 실행.</b> 병렬 tool_calls도 for 루프로 하나씩 실행된다.</td><td>agent.py 704행, 1356행. 긴 요약은 완성 후 한 번에 표시된다.</td></tr>
+      <tr><td><span class="status warning"><i></i>낮음</span></td><td><b>선언만 된 확장점.</b> <code>ErrorRecoveryStrategy</code>와 <code>log_ai_responses</code>는 어디서도 호출되지 않는다.</td><td>재시도·AI 응답 감사가 필요하면 미들웨어·훅으로 구현.</td></tr>
+      <tr><td><span class="status warning"><i></i>낮음</span></td><td><b>문서·예제와 API 불일치.</b> README의 <code>tools.register()</code>는 존재하지 않는다(실제: <code>register_local_tool(tool, access_groups)</code>). 예제의 <code>CookieEmailUserResolver</code>는 패키지에 없고, <code>agent_memory</code> 누락으로 예제가 그대로는 돌지 않는다.</td><td>코드를 기준으로 읽을 것. README의 Bedrock·Mistral 지원도 2.0이 아니라 legacy 쪽이다.</td></tr>
+      <tr><td><span class="status warning"><i></i>낮음</span></td><td><b>대화 ID 충돌 시 덮어쓰기.</b> 다른 사용자의 <code>conversation_id</code>로 요청하면 조회는 막히지만(<code>user.id</code> 비교), 새 대화가 같은 키로 저장되어 원래 대화를 덮는다.</td><td><code>MemoryConversationStore</code>. 키를 <code>(user.id, conversation_id)</code>로.</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- ============================================================ -->
+<section id="compare">
+  <h2><span class="num">10</span>경쟁·비교</h2>
+  <p class="sub-lede">Text-to-SQL 오픈소스는 크게 <b>"정의를 고정"</b>(시맨틱 레이어) 진영과 <b>"에이전트에게 위임"</b> 진영으로 갈린다. Vanna 2.0은 후자의 극단에 서되, 그 위에 <b>멀티유저 운영 계층</b>을 얹은 것이 차별점이다.</p>
+  <div class="tbl"><table>
+    <thead><tr><th></th><th>Vanna 2.0</th><th>Vanna 0.x</th><th>WrenAI</th><th>DB-GPT</th><th>LangChain SQL Agent</th></tr></thead>
+    <tbody>
+      <tr><td><b>제어 흐름</b></td><td>tool-calling 루프 (LLM 주도)</td><td>고정 RAG 파이프라인</td><td>고정 파이프라인 + 검증·보정(최대 3회)</td><td>멀티 에이전트 · AWEL 워크플로</td><td>ReAct 툴킷</td></tr>
+      <tr><td><b>컨텍스트 원천</b></td><td>Agent Memory (도구 사용 + 텍스트), LLM의 스키마 자가 탐색</td><td>DDL · 문서 · Q-SQL 벡터 검색</td><td>MDL 시맨틱 레이어(모델·관계·메트릭) + SQL 쌍</td><td>지식베이스 RAG · 스키마 링킹</td><td><code>list_tables</code> · <code>schema</code> 도구로 실시간 조회</td></tr>
+      <tr><td><b>정확성 장치</b></td><td>성공 패턴 재사용, 에러 피드백 루프</td><td>관련 예시 검색</td><td>MDL로 조인·메트릭 의미 고정, dry-run</td><td>에이전트 분해 · 반성</td><td><code>query_checker</code> LLM 검사</td></tr>
+      <tr><td><b>사용자·권한</b></td><td>User 전 계층 전파, 도구·UI 그룹 게이팅, 감사·RLS 훅</td><td>없음</td><td>프로젝트 단위</td><td>앱 단위</td><td>없음</td></tr>
+      <tr><td><b>UI</b></td><td>임베드용 웹 컴포넌트 (컴포넌트 스트림)</td><td>Flask 데모 앱</td><td>완결형 BI 웹앱</td><td>완결형 웹앱</td><td>없음</td></tr>
+      <tr><td><b>배포 형태</b></td><td>파이썬 라이브러리 + 내 서버에 라우트 추가</td><td>라이브러리</td><td>Docker 다중 서비스 (Python·Rust·TS)</td><td>플랫폼</td><td>라이브러리</td></tr>
+      <tr><td><b>라이선스</b></td><td>MIT (아카이브)</td><td>MIT</td><td>AGPL-3.0</td><td>MIT</td><td>MIT</td></tr>
+    </tbody>
+  </table></div>
+  <p class="small muted">관련 문서: <a href="../wren-ai/analysis.md">WrenAI 분석</a> · <a href="../db-gpt/analysis.md">DB-GPT 분석</a> · <a href="../antv-ava/antv-ava-analysis.md">AntV AVA 분석</a> · <a href="../auto-ontology/auto-ontology-analysis.md">NVIDIA Auto-Ontology</a></p>
+</section>
+
+<!-- ============================================================ -->
+<section id="verdict">
+  <h2><span class="num">11</span>종합 평가</h2>
+  <div class="verdict">
+    <div class="card"><h4>강점</h4><ul>
+      <li><b>"멀티유저 에이전트"의 뼈대를 잘 잘랐다.</b> UserResolver → ToolContext → 그룹 교집합이라는 단일 규칙이 도구·UI·감사에 일관되게 쓰인다.</li>
+      <li><b>이중 출력(result_for_llm / ui_component)</b>은 데이터 에이전트의 토큰 비용과 UX를 동시에 푸는 깔끔한 패턴이다.</li>
+      <li><b>메모리를 도구로 노출</b>해 0.x의 "학습 데이터"를 일반화 — SQL 외 도구에도 그대로 적용된다.</li>
+      <li>임베드형 웹 컴포넌트 + SSE로 <b>기존 앱의 인증을 재사용</b>하며 수십 줄로 붙는다.</li>
+      <li>코어가 ABC 중심이고 의존이 얇다(pydantic·httpx·pandas·plotly 등).</li>
+    </ul></div>
+    <div class="card"><h4>약점 · 리스크</h4><ul>
+      <li><b>아카이브된 프로젝트</b> — 보안 수정·모델 API 변화 대응이 없다. 포크해 유지할 각오가 필요.</li>
+      <li>"엔터프라이즈 보안" 문구 대비 <b>기본값이 느슨</b>: DML 커밋, RLS 미구현, 메모리 공용.</li>
+      <li><b>정확도를 LLM 성능과 프롬프트 지시 준수에 크게 의존</b> — 시맨틱 레이어 같은 결정적 장치가 없다.</li>
+      <li>동기 드라이버·순차 도구 실행으로 <b>동시성 확장</b>에 손이 간다.</li>
+      <li>문서·예제와 코드가 어긋나 학습 비용이 생각보다 크다.</li>
+    </ul></div>
+    <div class="card"><h4>적합한 경우</h4><ul>
+      <li>사내 SaaS에 <b>"데이터에게 묻기" 패널</b>을 빠르게 붙이되, 기존 SSO·JWT를 그대로 쓰고 싶을 때</li>
+      <li>멀티유저 데이터 에이전트의 <b>레퍼런스 설계</b>로 읽고 자체 구현에 패턴만 차용할 때</li>
+      <li>0.x로 쌓은 학습 데이터를 <code>LegacyVannaAdapter</code>로 살리며 UI만 현대화할 때</li>
+    </ul></div>
+    <div class="card"><h4>부적합한 경우</h4><ul>
+      <li>메트릭 정의가 엄격해야 하는 <b>재무·규제 리포팅</b> — 시맨틱 레이어(WrenAI, dbt MetricFlow 등)가 맞다</li>
+      <li>장기 유지보수·벤더 지원이 필요한 조직</li>
+      <li>고동시성 공개 서비스 (러너·LLM 클라이언트 비동기화 없이)</li>
+    </ul></div>
+  </div>
+  <div class="callout" style="margin-top:16px"><b>엔지니어 관점 인사이트 —</b> Vanna 2.0에서 가져갈 것은 코드보다 <b>세 가지 인터페이스 결정</b>이다. ① 도구 결과를 <i>LLM용 문자열</i>과 <i>사람용 컴포넌트</i>로 타입 수준에서 분리한다. ② 사용자 신원을 전역 상태가 아니라 <i>모든 도구 호출의 첫 인자(context)</i>로 강제한다. ③ 에이전트의 "경험"을 <i>(질문, 도구, 인자)</i> 튜플로 정규화해 도구 종류와 무관하게 재사용한다. 이 셋은 어떤 에이전트 프레임워크(Strands·LangGraph·Agno) 위에서도 그대로 재현 가능하다.</div>
+</section>
+
+<!-- ============================================================ -->
+<section id="refs">
+  <h2><span class="num">12</span>참고</h2>
+  <ul class="small">
+    <li>소스: <a href="https://github.com/vanna-ai/vanna">github.com/vanna-ai/vanna</a> (v2.0.2, 커밋 <code>365d061</code>) — 주요 파일: <code>src/vanna/core/agent/agent.py</code>, <code>core/registry.py</code>, <code>core/tool/models.py</code>, <code>core/agent/config.py</code>, <code>core/system_prompt/default.py</code>, <code>core/enhancer/default.py</code>, <code>capabilities/agent_memory/base.py</code>, <code>tools/run_sql.py</code>, <code>tools/agent_memory.py</code>, <code>integrations/local/agent_memory/in_memory.py</code>, <code>legacy/adapter.py</code>, <code>servers/fastapi/routes.py</code>, <code>frontends/webcomponent/src/</code></li>
+    <li>릴리스: <a href="https://github.com/vanna-ai/vanna/releases">GitHub Releases</a> (v2.0.0rc1 2025-11-15, v2.0.0 2025-11-19, v2.0.1 2025-11-20, v2.0.2 2026-02-02)</li>
+    <li>설계 배경: <a href="https://vanna.ai/docs/why-we-built-this">Why We Built Vanna 2.0</a> · <a href="https://vanna.ai/docs/migration">Migration Guide</a> · <a href="https://vanna.ai/docs/vanna-explained-for-business-users">Vanna 2.0 Explained for Business Users</a></li>
+    <li>0.x 정확도 연구: <code>papers/ai-sql-accuracy-2023-08-17.md</code> — 스키마만 ~3% → 문맥 관련 예시 ~80%</li>
+  </ul>
+</section>
+</main>
+</div>
+
+<script type="module">
+import mermaid from "https://esm.sh/mermaid@11.4.1";
+
+const root = document.documentElement;
+const css = v => getComputedStyle(root).getPropertyValue(v).trim();
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+/* ---------- theme ---------- */
+const themeBtns = [...document.querySelectorAll("[data-theme-btn]")];
+function isDark(){
+  const t = root.getAttribute("data-theme");
+  if (t === "dark") return true;
+  if (t === "light") return false;
+  return matchMedia("(prefers-color-scheme: dark)").matches;
+}
+function setTheme(mode){
+  if (mode === "auto") root.removeAttribute("data-theme"); else root.setAttribute("data-theme", mode);
+  themeBtns.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.themeBtn === mode)));
+  renderMermaid(true);
+}
+themeBtns.forEach(b => b.addEventListener("click", () => setTheme(b.dataset.themeBtn)));
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => renderMermaid(true));
+
+/* ---------- mermaid ---------- */
+document.querySelectorAll("pre.mermaid-src").forEach((pre, i) => {
+  const div = document.createElement("div");
+  div.className = "mermaid"; div.dataset.src = pre.textContent; div.id = "mm-" + i;
+  pre.replaceWith(div);
+});
+let mmBusy = false;
+async function renderMermaid(force){
+  if (mmBusy) return; mmBusy = true;
+  try {
+    const dark = isDark();
+    mermaid.initialize({ startOnLoad:false, securityLevel:"strict", theme: dark ? "dark" : "neutral",
+      themeVariables: { fontFamily: css("--sans"), fontSize: "14px",
+        primaryColor: dark ? "#222220" : "#f3f2ee", primaryBorderColor: dark ? "#383835" : "#c3c2b7",
+        lineColor: "#898781", primaryTextColor: css("--ink"), clusterBkg: dark ? "#161615" : "#f6f5f2" },
+      flowchart: { curve: "basis", htmlLabels: true, padding: 10 },
+      sequence: { mirrorActors: false } });
+    for (const div of document.querySelectorAll("div.mermaid")) {
+      const key = dark ? "d" : "l";
+      if (!force && div.dataset.rendered === key) continue;
+      const { svg } = await mermaid.render(div.id + "-svg-" + Date.now(), div.dataset.src);
+      div.innerHTML = svg; div.dataset.rendered = key;
+    }
+  } catch (e) { console.error(e); }
+  mmBusy = false;
+}
+
+/* ---------- TOC highlight ---------- */
+const tocLinks = [...document.querySelectorAll("nav.toc a[href^='#']")];
+const io = new IntersectionObserver(entries => {
+  entries.forEach(en => { if (en.isIntersecting) tocLinks.forEach(a => a.classList.toggle("active", a.getAttribute("href") === "#" + en.target.id)); });
+}, { rootMargin: "-20% 0px -70% 0px" });
+document.querySelectorAll("main section[id], header[id]").forEach(s => io.observe(s));
+
+/* =====================================================================
+   1) Stream simulator — mirrors Agent._send_message control flow
+   ===================================================================== */
+const ROLE_FEATURES = {
+  admin: ["tool_names","tool_arguments","tool_error","tool_invocation_message_in_chat","memory_detailed_results"],
+  user:  ["tool_names"]
+};
+const ROLE_TOOLS = {
+  admin: ["run_sql","visualize_data","search_saved_correct_tool_uses","save_question_tool_args","save_text_memory"],
+  user:  ["run_sql","visualize_data","search_saved_correct_tool_uses"]
+};
+const SQL = "SELECT region, SUM(amount) AS revenue\nFROM orders\nWHERE order_date >= DATE '2026-07-01'\n  AND order_date <  DATE '2026-10-01'\nGROUP BY region ORDER BY revenue DESC";
+const ROWS = [["서울",412.3],["경기",356.1],["부산",198.4],["대구",121.7],["광주",97.2]];
+const FILE = "query_results_3f9a1c2e.csv";
+
+/* Event schema:
+   k: 'step' | 'llm' | 'ui'
+   only: role that this event exists for (tool availability)
+   feat: UiFeature required to receive this chunk; alt: chunk sent instead when feature missing
+   ui: {c: component kind, ...}  — applied to mock chat
+*/
+const EV = [
+  {k:"step", t:"UserResolver.resolve_user(RequestContext)", code:"agent.py:257",
+   d: r => `쿠키·헤더에서 신원을 꺼내 <code>User(id, email, group_memberships=${r==="admin"?'["admin"]':'["user"]'})</code>를 만든다. 개발자가 구현하는 유일한 필수 인증 지점.`},
+  {k:"step", t:"LifecycleHook.before_message(user, message)", code:"agent.py:365",
+   d: () => `등록된 훅을 순서대로 실행. 쿼터 초과면 예외로 차단, 문자열을 반환하면 메시지를 바꿔치기한다.`},
+  {k:"step", t:"WorkflowHandler.try_handle(...)", code:"agent.py:449",
+   d: () => `<code>/help</code>·<code>/status</code>·<code>/memories</code>·<code>/delete &lt;id&gt;</code> 같은 명령이면 <code>should_skip_llm=True</code>로 LLM 없이 응답하고 종료. 일반 질문이라 통과.`},
+  {k:"ui", t:"상태바: working", ui:{c:"status", s:"working", m:"Processing your request...", dt:"Analyzing query"}, code:"agent.py:401"},
+  {k:"ui", t:"작업 추가: Load conversation context", ui:{c:"task_add", id:"ctx", title:"Load conversation context"}, code:"agent.py:523"},
+  {k:"step", t:"ToolContext 생성 + ToolContextEnricher", code:"agent.py:534",
+   d: r => `<code>ToolContext(user, conversation_id, request_id, agent_memory, observability_provider, metadata={"ui_features_available": [${ROLE_FEATURES[r].map(f=>'"'+f+'"').join(", ")}]})</code>`},
+  {k:"step", t:"ToolRegistry.get_schemas(user) — 권한 필터", code:"agent.py:571 · registry.py:96",
+   d: r => `그룹 교집합으로 걸러진 도구만 LLM에 노출된다.<br><b>${r==="admin"?"admin":"analyst"}</b>가 받는 도구 ${ROLE_TOOLS[r].length}개: ${ROLE_TOOLS[r].map(x=>"<code>"+x+"</code>").join(" ")}${r==="user"?'<br><span class="muted">save_question_tool_args·save_text_memory는 admin 전용으로 등록되어 analyst의 LLM은 존재조차 모른다.</span>':""}`},
+  {k:"ui", t:"작업 완료: Load conversation context", ui:{c:"task_done", id:"ctx"}, code:"agent.py:585"},
+  {k:"step", t:"SystemPromptBuilder + LlmContextEnhancer", code:"agent.py:599 · 614",
+   d: r => `① 도구 목록에 메모리 도구가 있으면 "BEFORE executing any tool … you MUST first call search_saved_correct_tool_uses"${r==="admin"?", \"AFTER successfully executing … you MUST call save_question_tool_args\"":""} 지시문 삽입.<br>② 텍스트 메모리를 질문으로 검색해 top-5를 <code>## Relevant Context from Memory</code> 섹션으로 덧붙임 (예: "revenue 단위는 원, region은 광역시도").`},
+
+  {k:"llm", t:"LLM #1 → search_saved_correct_tool_uses", code:"agent.py:651",
+   d: () => `<code>tool_calls=[{name:"search_saved_correct_tool_uses", arguments:{question:"지난 분기 지역별 매출 보여줘"}}]</code><br>content: "먼저 유사한 과거 질문을 메모리에서 찾아보겠습니다."`},
+  {k:"ui", t:"도구 호출 전 LLM 발화", feat:"tool_invocation_message_in_chat",
+   ui:{c:"text", text:"먼저 유사한 과거 질문을 메모리에서 찾아보겠습니다."},
+   alt:{t:"상태바로 대체 표시", ui:{c:"status", s:"working", m:"먼저 유사한 과거 질문을 메모리에서 찾아보겠습니다.", dt:""}}, code:"agent.py:670–700"},
+  {k:"ui", t:"상태바: Executing tools...", feat:"tool_invocation_message_in_chat", ui:{c:"status", s:"working", m:"Executing tools...", dt:"Running 1 tools"}, code:"agent.py:687"},
+  {k:"ui", t:"작업 추가: Execute search_saved_correct_tool_uses", feat:"tool_names", ui:{c:"task_add", id:"t1", title:"Execute search_saved_correct_tool_uses"}, code:"agent.py:735"},
+  {k:"ui", t:"상태 카드(running) + 인자", feat:"tool_arguments", ui:{c:"card_run", id:"sc1", tool:"search_saved_correct_tool_uses", args:'{"question": "지난 분기 지역별 매출 보여줘"}'}, code:"agent.py:745–782"},
+  {k:"step", t:"ToolRegistry.execute — 게이트 통과 후 실행", code:"registry.py:150",
+   d: () => `권한 ∩ → Pydantic 검증 → <code>transform_args</code>(NoOp) → 감사 → <code>agent_memory.search_similar_usage(threshold=0.7)</code> → 1건 적중 (sim 0.75: "이번 분기 지역별 매출 알려줘").`},
+  {k:"ui", t:"상태 카드 update → success", feat:"tool_arguments", ui:{c:"card_ok", id:"sc1"}, code:"agent.py:911 · lifecycle=update"},
+  {k:"ui", t:"작업 완료", feat:"tool_names", ui:{c:"task_done", id:"t1"}, code:"agent.py:944"},
+  {k:"ui", t:"메모리 검색 결과 카드 (상세)", feat:"memory_detailed_results",
+   ui:{c:"card", title:"🧠 Memory Search: 1 Result(s)", body:"1. run_sql (similarity: 0.75)<br>Question: 이번 분기 지역별 매출 알려줘<br>Arguments: {'sql': 'SELECT region, SUM(amount) …'}"},
+   alt:{t:"상태바로 요약만 표시", ui:{c:"status", s:"success", m:"Found 1 similar pattern(s)", dt:"Retrieved from agent memory"}}, code:"tools/agent_memory.py"},
+  {k:"step", t:"tool 메시지 추가 → LLM 재요청", code:"agent.py:1001–1012",
+   d: () => `<code>Message(role="tool", content=result_for_llm, tool_call_id=…)</code>를 대화에 붙이고 같은 시스템 프롬프트·도구 스키마로 요청을 다시 만든다.`},
+
+  {k:"llm", t:"LLM #2 → run_sql", code:"agent.py:651",
+   d: () => `과거 패턴의 SQL을 참고해 기간만 Q3로 바꿈.<br><pre>${esc(SQL)}</pre>`},
+  {k:"ui", t:"도구 호출 전 LLM 발화", feat:"tool_invocation_message_in_chat",
+   ui:{c:"text", text:"유사 패턴을 참고해 2026년 3분기 기준으로 집계하겠습니다."},
+   alt:{t:"상태바로 대체 표시", ui:{c:"status", s:"working", m:"유사 패턴을 참고해 2026년 3분기 기준으로 집계하겠습니다.", dt:""}}},
+  {k:"ui", t:"작업 추가: Execute run_sql", feat:"tool_names", ui:{c:"task_add", id:"t2", title:"Execute run_sql"}},
+  {k:"ui", t:"상태 카드(running) + SQL", feat:"tool_arguments", ui:{c:"card_run", id:"sc2", tool:"run_sql", args:SQL}},
+  {k:"step", t:"SqlRunner.run_sql(args, context) → DataFrame", code:"tools/run_sql.py",
+   d: () => `5행 반환. CSV로 변환해 <code>LocalFileSystem</code>의 사용자 디렉터리(<code>sha256(user.id)[:16]</code>)에 <code>${FILE}</code>로 저장.`},
+  {k:"ui", t:"상태 카드 update → success", feat:"tool_arguments", ui:{c:"card_ok", id:"sc2"}},
+  {k:"ui", t:"작업 완료", feat:"tool_names", ui:{c:"task_done", id:"t2"}},
+  {k:"ui", t:"DataFrameComponent (전체 결과)", ui:{c:"df"}, code:"성공 결과는 항상 전송"},
+  {k:"step", t:"result_for_llm = CSV 미리보기 + 파일명", code:"tools/run_sql.py",
+   d: () => `<pre>region,revenue\n서울,412.3\n경기,356.1\n…\n\nResults saved to file: ${FILE}\n\n**IMPORTANT: FOR VISUALIZE_DATA USE FILENAME: ${FILE}**</pre>LLM은 표 전체가 아니라 이 문자열만 본다.`},
+
+  {k:"llm", t:"LLM #3 → visualize_data", code:"agent.py:651",
+   d: () => `<code>visualize_data(filename="${FILE}", title="2026년 3분기 지역별 매출")</code> — 데이터를 옮겨 적지 않고 파일 이름만 넘긴다.`},
+  {k:"ui", t:"작업 추가: Execute visualize_data", feat:"tool_names", ui:{c:"task_add", id:"t3", title:"Execute visualize_data"}},
+  {k:"ui", t:"상태 카드(running) + 인자", feat:"tool_arguments", ui:{c:"card_run", id:"sc3", tool:"visualize_data", args:`{"filename": "${FILE}", "title": "2026년 3분기 지역별 매출"}`}},
+  {k:"step", t:"PlotlyChartGenerator — 규칙 기반 선택", code:"integrations/plotly/chart_generator.py",
+   d: () => `범주 1개(region) + 수치 1개(revenue) → <b>bar chart</b>. LLM은 차트 종류를 고르지 않는다.`},
+  {k:"ui", t:"상태 카드 update → success", feat:"tool_arguments", ui:{c:"card_ok", id:"sc3"}},
+  {k:"ui", t:"작업 완료", feat:"tool_names", ui:{c:"task_done", id:"t3"}},
+  {k:"ui", t:"ChartComponent (Plotly figure JSON)", ui:{c:"chart"}},
+
+  {k:"llm", t:"LLM #4 → save_question_tool_args", only:"admin", code:"agent.py:651",
+   d: () => `시스템 프롬프트의 "AFTER successfully executing … MUST call save_question_tool_args" 지시에 따라 <code>save_question_tool_args(question="지난 분기 지역별 매출 보여줘", tool_name="run_sql", args={"sql": …})</code>`,
+   altStep:{t:"(저장 단계 없음)", d:"analyst에게는 save_question_tool_args 스키마가 노출되지 않았고 시스템 프롬프트에도 저장 지시가 빠져 있다 → LLM은 곧바로 요약으로 넘어간다."}},
+  {k:"ui", t:"작업 추가·완료: save_question_tool_args", only:"admin", feat:"tool_names", ui:{c:"task_addone", id:"t4", title:"Execute save_question_tool_args"}},
+  {k:"ui", t:"상태바: Saved to memory", only:"admin", ui:{c:"status", s:"success", m:"Saved to memory", dt:"Saved pattern for 'run_sql'"}, code:"tools/agent_memory.py"},
+
+  {k:"llm", t:"LLM #5 → 최종 텍스트 (tool_call 없음)", code:"agent.py:1013",
+   d: () => `tool_calls가 없으면 루프 종료. 시스템 프롬프트 지시대로 원자료를 반복하지 않고 해석만 쓴다.`},
+  {k:"ui", t:"상태바: idle / Response complete", ui:{c:"status", s:"idle", m:"Response complete", dt:"Ready for next message"}, code:"agent.py:1015"},
+  {k:"ui", t:"입력창 placeholder 갱신", ui:{c:"input", p:"Ask a follow-up question..."}, code:"agent.py:1024"},
+  {k:"ui", t:"RichTextComponent (최종 요약)", ui:{c:"text", final:true, text:"3분기 매출은 **서울(4.12억)**과 **경기(3.56억)**가 전체의 65%를 차지합니다. 부산 이하 3개 지역은 합쳐도 서울보다 작습니다."}, code:"agent.py:1036"},
+  {k:"step", t:"대화 저장 → after_message 훅 → span 종료", code:"agent.py:1088–1154",
+   d: () => `<code>conversation_store.update_conversation()</code>, <code>after_message(conversation)</code>, 관측 span에 <code>tool_iterations</code>·<code>hit_tool_limit</code> 기록. 서버는 마지막에 <code>data: [DONE]</code>을 보낸다.`}
+];
+
+const sim = { role:"admin", idx:-1, timer:null };
+const $list = document.getElementById("sim-list");
+const $detail = document.getElementById("sim-detail");
+const $mock = document.getElementById("sim-mock");
+const $counter = document.getElementById("sim-counter");
+
+function resolve(ev, role){
+  // returns {status:'sent'|'alt'|'blocked'|'absent'|'internal', ev:effective}
+  if (ev.only && ev.only !== role) {
+    if (ev.altStep) return { status:"internal", ev:{k:"step", t:ev.altStep.t, d:() => ev.altStep.d, code:""} };
+    return { status:"absent", ev };
+  }
+  if (ev.k !== "ui") return { status:"internal", ev };
+  if (ev.feat && !ROLE_FEATURES[role].includes(ev.feat)) {
+    if (ev.alt) return { status:"alt", ev:{...ev, t:ev.alt.t, ui:ev.alt.ui} };
+    return { status:"blocked", ev };
+  }
+  return { status:"sent", ev };
+}
+
+function renderList(){
+  const role = sim.role;
+  let html = "";
+  EV.forEach((ev, i) => {
+    const r = resolve(ev, role);
+    if (r.status === "absent") return;
+    const e = r.ev;
+    const kind = e.k;
+    const cls = ["ev", i > sim.idx ? "future" : "", i === sim.idx ? "cur" : "", r.status === "blocked" ? "blocked" : ""].join(" ");
+    const kLabel = kind === "ui" ? "UI" : kind === "llm" ? "LLM" : "STEP";
+    let extra = "";
+    if (ev.feat) extra += `<span class="lock">${r.status === "blocked" ? "🔒 " : r.status === "alt" ? "↺ " : "✓ "}${ev.feat}</span>`;
+    if (r.status === "alt") extra += `<span class="lock">대체 청크</span>`;
+    const ty = kind === "ui" ? `<div class="ty">${uiType(e.ui)}</div>` : (e.code ? `<div class="ty">${esc(e.code)}</div>` : "");
+    html += `<div class="${cls}" data-i="${i}"><span class="i">${String(i+1).padStart(2,"0")}</span><span class="k ${kind}">${kLabel}</span><div class="x"><span class="tt">${esc(e.t)}</span>${extra}${ty}</div></div>`;
+  });
+  $list.innerHTML = html;
+  $list.querySelectorAll(".ev").forEach(el => el.addEventListener("click", () => { stop(); sim.idx = +el.dataset.i; update(); }));
+  const cur = $list.querySelector(".ev.cur");
+  if (cur) { const top = cur.offsetTop - $list.offsetTop; if (top < $list.scrollTop || top > $list.scrollTop + $list.clientHeight - 60) $list.scrollTop = Math.max(0, top - 120); }
+}
+
+function uiType(ui){
+  if (!ui) return "";
+  return ({status:"status_bar_update", task_add:"task_tracker_update · add_task", task_done:"task_tracker_update · update_task", task_addone:"task_tracker_update ×2",
+    text:"text (RichTextComponent)", card_run:"status_card · lifecycle=create", card_ok:"status_card · lifecycle=update", card:"card (collapsible)",
+    df:"dataframe", chart:"chart (plotly)", input:"chat_input_update"})[ui.c] || ui.c;
+}
+
+function chunkJSON(ui){
+  const base = {status:["vanna-status-bar","status_bar_update",{status:ui.s,message:ui.m,detail:ui.dt}],
+    task_add:["task-…","task_tracker_update",{operation:"add_task",task:{id:ui.id,title:ui.title,status:"in_progress"}}],
+    task_done:["task-…","task_tracker_update",{operation:"update_task",task_id:ui.id,status:"completed"}],
+    task_addone:["task-…","task_tracker_update",{operation:"add_task",task:{title:ui.title}}],
+    text:["7c1e…","text",{content:ui.text,markdown:true}],
+    card_run:[ui.id,"status_card",{title:`Executing ${ui.tool}`,status:"running",icon:"⚙️",metadata:"{…args}"}],
+    card_ok:[ui.id,"status_card",{status:"success",description:"Tool completed successfully"}],
+    card:["a90d…","card",{title:ui.title,collapsible:true,collapsed:true,markdown:true}],
+    df:["d41f…","dataframe",{title:"Query Results",columns:["region","revenue"],rows:"[5 rows]",row_count:5}],
+    chart:["c8b2…","chart",{chart_type:"plotly",title:"2026년 3분기 지역별 매출",data:"{plotly figure}"}],
+    input:["chat-input","chat_input_update",{placeholder:ui.p,disabled:false}]}[ui.c];
+  if (!base) return "";
+  const lifecycle = ui.c === "card_ok" ? "update" : "create";
+  const o = { rich:{ id:base[0], type:base[1], lifecycle, data:base[2] }, simple: ["text","df","chart","card_run","card_ok"].includes(ui.c) ? {type:"text", text:"…"} : null, conversation_id:"c-7f2e…", request_id:"r-91ab…" };
+  return "data: " + JSON.stringify(o, null, 2);
+}
+
+function renderDetail(){
+  if (sim.idx < 0) { $detail.innerHTML = `<div class="muted">▶ 재생 또는 다음을 눌러 시작하세요. 목록의 항목을 클릭하면 그 시점으로 이동합니다.</div>`; return; }
+  const r = resolve(EV[sim.idx], sim.role); const e = r.ev;
+  let h = `<div class="h">${esc(e.t)}</div>`;
+  if (e.code) h += `<div class="code">${esc(e.code)}</div>`;
+  if (e.k !== "ui") { h += `<div style="margin-top:6px">${e.d ? e.d(sim.role) : ""}</div>`; }
+  else if (r.status === "blocked") { h += `<div style="margin-top:6px">이 사용자는 UI 기능 <code>${EV[sim.idx].feat}</code>이 없어 <b>청크가 전송되지 않는다</b>. 서버에서는 같은 일이 일어났지만 화면에는 흔적이 남지 않는다.</div>`; }
+  else {
+    if (r.status === "alt") h += `<div style="margin-top:6px">원래 청크 대신 대체 청크가 나간다 (UI 기능 <code>${EV[sim.idx].feat}</code> 없음).</div>`;
+    h += `<pre>${esc(chunkJSON(e.ui))}</pre>`;
+  }
+  $detail.innerHTML = h;
+}
+
+function applyUI(state, ui){
+  switch (ui.c) {
+    case "status": state.status = {s:ui.s, m:ui.m, dt:ui.dt}; break;
+    case "task_add": state.tasks.push({id:ui.id, title:ui.title, done:false}); break;
+    case "task_addone": state.tasks.push({id:ui.id, title:ui.title, done:true}); break;
+    case "task_done": { const t = state.tasks.find(x => x.id === ui.id); if (t) t.done = true; break; }
+    case "input": state.placeholder = ui.p; break;
+    case "card_ok": { const c = state.msgs.find(x => x.id === ui.id); if (c) { c.ok = true; c.flash = true; } break; }
+    default: state.msgs.push({...ui});
+  }
+}
+
+function md(s){ return esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>"); }
+
+function renderMock(){
+  const st = { status:{s:"idle", m:"Ready", dt:""}, tasks:[], msgs:[], placeholder:"Ask a question..." };
+  let lastMsgCount = -1, sent = 0, curSent = false;
+  for (let i = 0; i <= sim.idx; i++) {
+    const r = resolve(EV[i], sim.role);
+    if (r.status === "sent" || r.status === "alt") {
+      st.msgs.forEach(m => m.flash = false);
+      if (i === sim.idx) { lastMsgCount = st.msgs.length; curSent = true; }
+      applyUI(st, r.ev.ui); sent++;
+    }
+  }
+  if (!curSent) st.msgs.forEach(m => m.flash = false);
+  const dot = st.status.s;
+  let msgs = `<div class="bubble">지난 분기 지역별 매출 보여줘</div>`;
+  st.msgs.forEach((m, j) => {
+    const fl = (lastMsgCount >= 0 && j >= lastMsgCount) || m.flash ? " flash" : "";
+    if (m.c === "text") msgs += `<div class="rc${fl}"><span class="tag">text</span>${md(m.text)}</div>`;
+    else if (m.c === "card_run") msgs += `<div class="rc${fl}"><span class="tag">status_card</span><div class="sc"><span class="dot" style="background:${m.ok ? "var(--good)" : "var(--warning)"}"></span>${m.ok ? "✓ " : "⚙️ "}Executing ${esc(m.tool)} <span class="muted small">— ${m.ok ? "success" : "running"}</span></div><div class="args">${esc(m.args)}</div></div>`;
+    else if (m.c === "card") msgs += `<div class="rc${fl}"><span class="tag">card</span><div class="ct">${esc(m.title)} <span class="muted small">▸ 펼치기</span></div><div class="small muted">${m.body}</div></div>`;
+    else if (m.c === "df") msgs += `<div class="rc${fl}"><span class="tag">dataframe</span><div class="ct">Query Results <span class="muted small">5 rows · 2 columns</span></div><table><thead><tr><th>region</th><th style="text-align:right">revenue (백만원)</th></tr></thead><tbody>${ROWS.map(r => `<tr><td>${r[0]}</td><td style="text-align:right;font-variant-numeric:tabular-nums">${r[1].toFixed(1)}</td></tr>`).join("")}</tbody></table></div>`;
+    else if (m.c === "chart") msgs += `<div class="rc${fl}"><span class="tag">chart · plotly</span><div class="ct">2026년 3분기 지역별 매출</div>${miniBar()}</div>`;
+  });
+  const tasks = st.tasks.length ? `<div class="tasks">${st.tasks.map(t => `<div class="tk${t.done ? " done" : ""}">${t.done ? "✓" : "◌"} ${esc(t.title)}</div>`).join("")}</div>` : "";
+  $mock.innerHTML = `<div class="mh"><b>&lt;vanna-chat&gt;</b><span>${sim.role === "admin" ? "admin@acme.io · [admin]" : "analyst@acme.io · [user]"}</span></div>${tasks}<div class="msgs" id="sim-msgs">${msgs}</div><div class="sbar"><span class="dot ${dot}"></span><b>${esc(st.status.m)}</b><span class="muted">${esc(st.status.dt || "")}</span></div><div class="inp">${esc(st.placeholder)}</div>`;
+  const box = document.getElementById("sim-msgs"); box.scrollTop = box.scrollHeight;
+
+  // counters across whole run for both roles
+  const count = role => EV.reduce((a, ev) => { const r = resolve(ev, role); return a + ((r.status === "sent" || r.status === "alt") ? 1 : 0); }, 0);
+  const blocked = role => EV.reduce((a, ev) => a + (resolve(ev, role).status === "blocked" ? 1 : 0), 0);
+  $counter.innerHTML = `<span>지금까지 전송된 청크 <b>${sent}</b></span><span>전체 실행 시 — admin <b>${count("admin")}</b>개 · analyst <b>${count("user")}</b>개 (analyst 차단 ${blocked("user")} · 대체 ${EV.filter(e => resolve(e,"user").status === "alt").length})</span><span>LLM 호출 — admin <b>5</b>회 · analyst <b>4</b>회</span>`;
+}
+
+function miniBar(){
+  const W = 300, H = 120, L = 34, B = 20, max = 450;
+  const bw = (W - L - 6) / ROWS.length;
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:340px;display:block">`;
+  [0,200,400].forEach(v => { const y = H - B - (H - B - 8) * v / max; s += `<line x1="${L}" x2="${W}" y1="${y}" y2="${y}" stroke="${css("--grid")}"/><text x="${L-4}" y="${y+3}" font-size="9" text-anchor="end" fill="${css("--muted")}">${v}</text>`; });
+  ROWS.forEach((r, i) => { const h = (H - B - 8) * r[1] / max, x = L + 4 + i * bw, y = H - B - h;
+    s += `<rect x="${x}" y="${y}" width="${bw - 10}" height="${h}" rx="3" fill="${css("--accent")}"/><text x="${x + (bw - 10)/2}" y="${H - 6}" font-size="10" text-anchor="middle" fill="${css("--ink2")}">${r[0]}</text>`; });
+  return s + `</svg>`;
+}
+
+function update(){ renderList(); renderDetail(); renderMock();
+  document.getElementById("sim-prev").disabled = sim.idx < 0;
+  document.getElementById("sim-next").disabled = sim.idx >= EV.length - 1; }
+function nextIdx(i){ let j = i + 1; while (j < EV.length && resolve(EV[j], sim.role).status === "absent") j++; return j; }
+function prevIdx(i){ let j = i - 1; while (j >= 0 && resolve(EV[j], sim.role).status === "absent") j--; return j; }
+function stop(){ if (sim.timer) { clearInterval(sim.timer); sim.timer = null; } document.getElementById("sim-play").textContent = "▶ 재생"; }
+document.getElementById("sim-next").addEventListener("click", () => { stop(); if (sim.idx < EV.length - 1) { sim.idx = Math.min(EV.length - 1, nextIdx(sim.idx)); update(); } });
+document.getElementById("sim-prev").addEventListener("click", () => { stop(); sim.idx = prevIdx(sim.idx); update(); });
+document.getElementById("sim-reset").addEventListener("click", () => { stop(); sim.idx = -1; update(); });
+document.getElementById("sim-play").addEventListener("click", e => {
+  if (sim.timer) { stop(); return; }
+  if (sim.idx >= EV.length - 1) sim.idx = -1;
+  e.target.textContent = "⏸ 일시정지";
+  sim.timer = setInterval(() => { const j = nextIdx(sim.idx); if (j >= EV.length) { stop(); return; } sim.idx = j; update(); }, 900);
+});
+document.querySelectorAll("#sim-role button").forEach(b => b.addEventListener("click", () => {
+  sim.role = b.dataset.role;
+  document.querySelectorAll("#sim-role button").forEach(x => x.setAttribute("aria-pressed", String(x === b)));
+  if (sim.idx >= 0 && resolve(EV[sim.idx], sim.role).status === "absent") sim.idx = prevIdx(sim.idx);
+  update();
+}));
+
+/* =====================================================================
+   2) Permission matrix
+   ===================================================================== */
+const PM = {
+  cols: [ {k:"admin", label:"admin", groups:["admin"]}, {k:"user", label:"user (analyst)", groups:["user"]}, {k:"none", label:"그룹 없음", groups:[]} ],
+  sections: [
+    { title:"도구 — ToolRegistry.register_local_tool(tool, access_groups)", rows:[
+      {n:"run_sql", g:["user","admin"], note:"레거시 어댑터 기본값"},
+      {n:"visualize_data", g:["user","admin"]},
+      {n:"search_saved_correct_tool_uses", g:["user","admin"]},
+      {n:"save_question_tool_args", g:["admin"], note:"잘못된 패턴 저장 방지"},
+      {n:"save_text_memory", g:["admin"]},
+      {n:"(access_groups=[] 로 등록한 도구)", g:[], note:"모두 허용"}
+    ]},
+    { title:"UI 기능 — AgentConfig.ui_features (DEFAULT_UI_FEATURES)", rows:[
+      {n:"tool_names", g:["admin","user"], note:"작업 목록에 도구명"},
+      {n:"tool_arguments", g:["admin"], note:"SQL 등 인자 카드"},
+      {n:"tool_error", g:["admin"], note:"도구 에러 상세"},
+      {n:"tool_invocation_message_in_chat", g:["admin"], note:"도구 호출 전 LLM 발화"},
+      {n:"memory_detailed_results", g:["admin"], note:"메모리 검색 상세 카드"}
+    ]}
+  ]
+};
+const pmState = { sel:"user" };
+function allowed(rowGroups, userGroups){ if (!rowGroups.length) return true; return rowGroups.some(g => userGroups.includes(g)); }
+function renderPM(){
+  const el = document.getElementById("pm");
+  let h = `<div class="h first">리소스 <span class="muted small" style="font-weight:500;margin-left:6px">access_groups</span></div>`;
+  PM.cols.forEach(c => h += `<div class="h${c.k === pmState.sel ? " sel" : ""}" data-col="${c.k}">${esc(c.label)}</div>`);
+  PM.sections.forEach(sec => {
+    h += `<div class="sec">${esc(sec.title)}</div>`;
+    sec.rows.forEach(r => {
+      h += `<div class="rn">${esc(r.n)}<small>[${r.g.join(", ")}]${r.note ? " · " + esc(r.note) : ""}</small></div>`;
+      PM.cols.forEach(c => h += `<div class="c${c.k === pmState.sel ? " sel" : ""}">${allowed(r.g, c.groups) ? '<span class="yes" title="허용"></span>' : '<span class="no" title="불가"></span>'}</div>`);
+    });
+  });
+  el.innerHTML = h;
+  el.querySelectorAll("[data-col]").forEach(x => x.addEventListener("click", () => { pmState.sel = x.dataset.col; renderPM(); }));
+  const col = PM.cols.find(c => c.k === pmState.sel);
+  const tools = PM.sections[0].rows.filter(r => !r.n.startsWith("(") && allowed(r.g, col.groups)).map(r => r.n);
+  const feats = PM.sections[1].rows.filter(r => allowed(r.g, col.groups)).map(r => r.n);
+  const msg = {
+    admin: "모든 도구를 LLM이 보고, SQL·에러·메모리 상세까지 화면에 나온다. 시스템 프롬프트에도 save 지시가 포함된다.",
+    user: "LLM은 save 도구의 존재를 모른다(스키마 미노출) → 메모리 오염 위험 차단. 화면엔 표·차트·작업 목록만 보이고 SQL은 숨겨진다.",
+    none: "access_groups가 지정된 도구는 하나도 보이지 않는다. LLM은 도구 없이 텍스트로만 답하고, run_sql을 환각 호출해도 실행 단계에서 다시 거부된다."
+  }[col.k];
+  document.getElementById("pm-out").innerHTML = `<b>${esc(col.label)}</b> — group_memberships = [${col.groups.map(g => '"'+g+'"').join(", ")}]<br><span class="small">LLM에 노출되는 도구: ${tools.length ? tools.map(t => "<code>"+t+"</code>").join(" ") : "<i>없음</i>"}<br>받는 UI 기능: ${feats.length ? feats.map(t => "<code>"+t+"</code>").join(" ") : "<i>없음</i>"}</span><p class="small" style="margin:6px 0 0">${msg}</p>`;
+}
+
+/* =====================================================================
+   3) Memory search simulator — DemoAgentMemory._similarity
+   ===================================================================== */
+const MEM = [
+  {q:"이번 분기 지역별 매출 알려줘", tool:"run_sql", sql:"SELECT region, SUM(amount) AS revenue FROM orders WHERE order_date >= DATE_TRUNC('quarter', CURRENT_DATE) GROUP BY region"},
+  {q:"지역별 월간 매출 추이", tool:"run_sql", sql:"SELECT region, DATE_TRUNC('month', order_date) m, SUM(amount) FROM orders GROUP BY 1,2"},
+  {q:"상위 10개 고객의 총 구매액", tool:"run_sql", sql:"SELECT customer_id, SUM(amount) FROM orders GROUP BY 1 ORDER BY 2 DESC LIMIT 10"},
+  {q:"지난달 신규 가입자 수", tool:"run_sql", sql:"SELECT COUNT(*) FROM users WHERE created_at >= DATE_TRUNC('month', CURRENT_DATE) - INTERVAL '1 month' AND created_at < DATE_TRUNC('month', CURRENT_DATE)"},
+  {q:"카테고리별 반품률", tool:"run_sql", sql:"SELECT category, AVG(is_returned::int) FROM order_items GROUP BY 1"},
+  {q:"show revenue by region for last quarter", tool:"run_sql", sql:"SELECT region, SUM(amount) FROM orders WHERE …"}
+];
+const PRESETS = ["지난 분기 지역별 매출 보여줘", "지난달 신규 가입자는 몇 명?", "작년 3분기 권역별 판매액", "revenue by region last quarter", "카테고리별 반품률"];
+
+const normalize = s => s.toLowerCase().split(/\s+/).filter(Boolean).join(" ");
+const tokens = s => new Set(s.toLowerCase().split(/\s+/).filter(Boolean));
+function jaccard(a, b){
+  const ta = tokens(a), tb = tokens(b);
+  if (!ta.size && !tb.size) return 1; if (!ta.size || !tb.size) return 0;
+  let inter = 0; ta.forEach(t => { if (tb.has(t)) inter++; });
+  return inter / Math.max(1, new Set([...ta, ...tb]).size);
+}
+// difflib.SequenceMatcher(None, a, b).ratio() — Ratcliff/Obershelp, no junk (strings < 200 chars)
+function seqRatio(a, b){
+  const A = [...a], B = [...b];
+  const b2j = new Map(); B.forEach((ch, j) => { if (!b2j.has(ch)) b2j.set(ch, []); b2j.get(ch).push(j); });
+  function longest(alo, ahi, blo, bhi){
+    let bi = alo, bj = blo, bs = 0, j2len = new Map();
+    for (let i = alo; i < ahi; i++) {
+      const nj = new Map();
+      for (const j of (b2j.get(A[i]) || [])) {
+        if (j < blo) continue; if (j >= bhi) break;
+        const k = (j2len.get(j - 1) || 0) + 1; nj.set(j, k);
+        if (k > bs) { bi = i - k + 1; bj = j - k + 1; bs = k; }
+      }
+      j2len = nj;
+    }
+    return [bi, bj, bs];
+  }
+  let matches = 0; const q = [[0, A.length, 0, B.length]];
+  while (q.length) {
+    const [alo, ahi, blo, bhi] = q.pop();
+    const [i, j, k] = longest(alo, ahi, blo, bhi);
+    if (k) { matches += k; if (alo < i && blo < j) q.push([alo, i, blo, j]); if (i + k < ahi && j + k < bhi) q.push([i + k, ahi, j + k, bhi]); }
+  }
+  const T = A.length + B.length; return T ? 2 * matches / T : 1;
+}
+function similarity(a, b){ const an = normalize(a), bn = normalize(b); return { j: jaccard(an, bn), r: seqRatio(an, bn), s: Math.min(1, Math.max(jaccard(an, bn), seqRatio(an, bn))) }; }
+
+function renderMsim(){
+  const q = document.getElementById("msim-q").value;
+  const thr = +document.getElementById("msim-thr").value;
+  document.getElementById("msim-thr-v").textContent = thr.toFixed(2);
+  const scored = MEM.map(m => ({...m, ...similarity(q, m.q)})).sort((a, b) => b.s - a.s);
+  document.getElementById("msim-rows").innerHTML = scored.map(m => {
+    const hit = m.s >= thr;
+    return `<div class="mrow${hit ? "" : " miss"}"><div class="q">${esc(m.q)}<small>${esc(m.tool)} · ${esc(m.sql)}</small></div>
+      <div class="mbar" title="Jaccard ${m.j.toFixed(2)} · difflib ${m.r.toFixed(2)}"><div class="fill${hit ? " hit" : ""}" style="width:${(m.s*100).toFixed(1)}%"></div><div class="jac" style="left:calc(${(m.j*100).toFixed(1)}% - 1px)"></div><div class="thr" style="left:${thr*100}%"></div></div>
+      <div class="sv">${m.s.toFixed(2)}</div></div>`;
+  }).join("");
+  const hits = scored.filter(m => m.s >= thr);
+  let out;
+  if (!hits.length) out = "No similar tool usage patterns found for this question.";
+  else { out = `Found ${hits.length} similar tool usage pattern(s):\n\n`; hits.slice(0, 10).forEach((m, i) => { out += `${i+1}. ${m.tool} (similarity: ${m.s.toFixed(2)})\n   Question: ${m.q}\n   Args: {'sql': '${m.sql}'}\n\n`; }); out = out.trim(); }
+  document.getElementById("msim-out").textContent = out;
+}
+document.getElementById("msim-presets").innerHTML = PRESETS.map(p => `<button>${esc(p)}</button>`).join("");
+document.querySelectorAll("#msim-presets button").forEach(b => b.addEventListener("click", () => { document.getElementById("msim-q").value = b.textContent; renderMsim(); }));
+document.getElementById("msim-q").addEventListener("input", renderMsim);
+document.getElementById("msim-thr").addEventListener("input", renderMsim);
+
+/* ---------- boot ---------- */
+update();
+renderPM();
+renderMsim();
+renderMermaid();
+</script>
+</body>
+</html>
